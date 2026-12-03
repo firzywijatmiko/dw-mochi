@@ -35,12 +35,30 @@ class EmployeeController extends Controller
         $validated = $request->validate([
             'name'             => 'required|string|max:255',
             'username'         => 'required|string|max:255|unique:users,username',
-            'phone'            => 'required|string|unique:users,phone',
-            'password'         => 'required|string|min:6', 
+            'phone'            => ['required', 'string', 'regex:/^08[0-9]{8,11}$/', 'unique:users,phone'],
+            'password'         => 'required|string|min:6',
             'base_daily_wage'  => 'required|numeric|min:0',
             'overtime_rate_1x' => 'nullable|numeric|min:0',
             'overtime_rate_2x' => 'nullable|numeric|min:0',
             'status'           => 'required|in:Aktif,Nonaktif',
+        ], [
+            'name.required'            => 'Nama karyawan wajib diisi.',
+            'name.max'                 => 'Nama karyawan maksimal 255 karakter.',
+            'username.required'        => 'Username login wajib diisi.',
+            'username.max'             => 'Username login maksimal 255 karakter.',
+            'username.unique'          => 'Username login sudah digunakan.',
+            'phone.required'           => 'Nomor HP wajib diisi.',
+            'phone.regex'              => 'Nomor HP harus diawali dengan 08 dan terdiri dari 10-13 angka.',
+            'phone.unique'             => 'Nomor HP sudah terdaftar.',
+            'password.required'        => 'Password wajib diisi.',
+            'password.min'             => 'Password minimal 6 karakter.',
+            'base_daily_wage.required' => 'Gaji harian wajib diisi.',
+            'base_daily_wage.numeric'  => 'Gaji harian harus berupa angka.',
+            'base_daily_wage.min'      => 'Gaji harian tidak boleh kurang dari 0.',
+            'overtime_rate_1x.numeric' => 'Tarif lembur 1x harus berupa angka.',
+            'overtime_rate_2x.numeric' => 'Tarif lembur 2x harus berupa angka.',
+            'status.required'          => 'Status pekerja wajib dipilih.',
+            'status.in'                => 'Status pekerja tidak valid.',
         ]);
 
         $this->employeeService->storeEmployee($validated);
@@ -53,11 +71,28 @@ class EmployeeController extends Controller
             'name'             => 'required|string|max:255',
             'username'         => 'required|string|max:255|unique:users,username,' . $employee->users_id,
             'password'         => 'nullable|string|min:6',
-            'phone'            => 'required|string|unique:users,phone,' . $employee->users_id, 
+            'phone'            => ['required', 'string', 'regex:/^08[0-9]{8,11}$/', 'unique:users,phone,' . $employee->users_id],
             'base_daily_wage'  => 'required|numeric|min:0',
             'overtime_rate_1x' => 'nullable|numeric|min:0',
             'overtime_rate_2x' => 'nullable|numeric|min:0',
             'status'           => 'required|in:Aktif,Nonaktif',
+        ], [
+            'name.required'            => 'Nama karyawan wajib diisi.',
+            'name.max'                 => 'Nama karyawan maksimal 255 karakter.',
+            'username.required'        => 'Username login wajib diisi.',
+            'username.max'             => 'Username login maksimal 255 karakter.',
+            'username.unique'          => 'Username login sudah digunakan.',
+            'phone.required'           => 'Nomor HP wajib diisi.',
+            'phone.regex'              => 'Nomor HP harus diawali dengan 08 dan terdiri dari 10-13 angka.',
+            'phone.unique'             => 'Nomor HP sudah terdaftar.',
+            'password.min'             => 'Password minimal 6 karakter.',
+            'base_daily_wage.required' => 'Gaji harian wajib diisi.',
+            'base_daily_wage.numeric'  => 'Gaji harian harus berupa angka.',
+            'base_daily_wage.min'      => 'Gaji harian tidak boleh kurang dari 0.',
+            'overtime_rate_1x.numeric' => 'Tarif lembur 1x harus berupa angka.',
+            'overtime_rate_2x.numeric' => 'Tarif lembur 2x harus berupa angka.',
+            'status.required'          => 'Status pekerja wajib dipilih.',
+            'status.in'                => 'Status pekerja tidak valid.',
         ]);
 
         $this->employeeService->updateEmployee($employee, $validated);
@@ -66,8 +101,8 @@ class EmployeeController extends Controller
 
     public function destroy(Employee $employee)
     {
-        $employee->user()->delete(); 
-        
+        $employee->user()->delete();
+
         return redirect()->route('owner.employees.index')->with('success', 'Data Karyawan Berhasil Dihapus');
     }
 }

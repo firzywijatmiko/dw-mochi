@@ -26,18 +26,17 @@ class SalaryCalculatorService
 
     public function getEmployeeSalaryHistory(Employee $employee)
     {
-        $startOfWeek = Carbon::now()->startOfWeek()->toDateString();
-        $today = Carbon::now()->toDateString();
+        [$start, $end] = $this->payroll->weekRange(Carbon::now());
 
         $attendances = Attendance::where('employees_id', $employee->id)
-            ->whereBetween('date', [$startOfWeek, $today])
+            ->whereBetween('date', [$start->toDateString(), $end->toDateString()])
             ->orderBy('date', 'desc')
             ->get();
 
         return [
             'attendances'            => $attendances,
             'total_estimated_salary' => $attendances->sum('daily_wage'),
-            'period'                 => $startOfWeek . ' s/d ' . $today,
+            'period'                 => $start->toDateString() . ' s/d ' . $end->toDateString(),
         ];
     }
 

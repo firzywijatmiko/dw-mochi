@@ -10,8 +10,10 @@
     @if(session('success'))
         <div class="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-xs text-green-700">{{ session('success') }}</div>
     @endif
-    @if($errors->any())
-        <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">{{ $errors->first() }}</div>
+
+    {{-- Alert di luar modal hanya muncul jika error BUKAN dari submit form modal --}}
+    @if((session('error') || $errors->any()) && !old('_form_mode'))
+        <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">{{ session('error') ?: $errors->first() }}</div>
     @endif
 
     <div class="flex justify-end">
@@ -148,11 +150,11 @@
     </div>
 
     <!-- MODAL FORM (TAMBAH / UBAH) -->
-    <div x-cloak x-show="isFormModalOpen" style="display: none;" class="fixed inset-0 z-50 flex items-center justify-center bg-[#0f2137]/40 p-4 backdrop-blur-sm">
+    <div x-cloak x-show="isFormModalOpen" class="fixed inset-0 z-50 flex items-center justify-center bg-[#0f2137]/40 p-4 backdrop-blur-sm">
         <div @click.away="closeFormModal()" class="w-full max-w-xl rounded-xl bg-white shadow-xl" x-transition>
             <div class="flex items-center justify-between border-b border-gray-100 px-5 py-4">
                 <h3 class="text-sm font-bold text-[#0f2137]" x-text="isEdit ? 'Ubah Data Karyawan' : 'Tambah Karyawan Baru'"></h3>
-                <button type="button" @click="closeFormModal()" class="text-gray-400">✕</button>
+                <button type="button" @click="closeFormModal()" class="text-gray-400 hover:text-gray-600">✕</button>
             </div>
 
             <form :action="formAction" method="POST" class="space-y-4 p-5 max-h-[80vh] overflow-y-auto">
@@ -161,19 +163,43 @@
                     <input type="hidden" name="_method" value="PUT">
                 </template>
 
+                {{-- Penanda tersembunyi untuk melacak mode form & ID karyawan saat validasi server gagal --}}
+                <input type="hidden" name="_form_mode" :value="isEdit ? 'edit' : 'create'">
+                <input type="hidden" name="_editing_id" :value="editingId">
+
+                {{-- Pesan Error Server (Duplikasi Username / No HP / Validasi) Tampil Di Dalam Modal --}}
+                @if((session('error') || $errors->any()) && old('_form_mode'))
+                    <div x-show="serverError" class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                        {{ session('error') ?: $errors->first() }}
+                    </div>
+                @endif
+
                 <h4 class="text-[10px] font-bold text-gray-400 uppercase border-b border-gray-100 pb-1 mb-2">Informasi Akun</h4>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <label class="text-[10px] font-semibold text-gray-600">NAMA KARYAWAN *
-                        <input type="text" name="name" x-model="formData.name" required class="mt-1 w-full rounded-md border border-gray-200 px-3 py-2 text-xs" placeholder="Nama lengkap">
+                        <input type="text" name="name" x-model="formData.name" required
+                               oninvalid="this.setCustomValidity('Nama karyawan wajib diisi.')"
+                               oninput="this.setCustomValidity('')"
+                               class="mt-1 w-full rounded-md border border-gray-200 px-3 py-2 text-xs" placeholder="Nama lengkap">
                     </label>
                     <label class="text-[10px] font-semibold text-gray-600">NO. HP *
-                        <input type="text" name="phone" x-model="formData.phone" required class="mt-1 w-full rounded-md border border-gray-200 px-3 py-2 text-xs" placeholder="08xxxxxxxxxx">
+                        <input type="text" name="phone" x-model="formData.phone" required
+                               maxlength="13" pattern="^08[0-9]{8,11}$"
+                               oninvalid="this.setCustomValidity(this.validity.valueMissing ? 'Nomor HP wajib diisi.' : 'Nomor HP harus diawali dengan 08 dan terdiri dari 10-13 angka.')"
+                               @input="formData.phone = formData.phone.replace(/[^0-9]/g, ''); $el.setCustomValidity('')"
+                               class="mt-1 w-full rounded-md border border-gray-200 px-3 py-2 text-xs" placeholder="08xxxxxxxxxx">
                     </label>
                     <label class="text-[10px] font-semibold text-gray-600">USERNAME LOGIN *
-                        <input type="text" name="username" x-model="formData.username" required class="mt-1 w-full rounded-md border border-gray-200 px-3 py-2 text-xs" placeholder="Contoh: karyawan01">
+                        <input type="text" name="username" x-model="formData.username" required
+                               oninvalid="this.setCustomValidity('Username login wajib diisi.')"
+                               oninput="this.setCustomValidity('')"
+                               class="mt-1 w-full rounded-md border border-gray-200 px-3 py-2 text-xs" placeholder="Contoh: karyawan01">
                     </label>
                     <label class="text-[10px] font-semibold text-gray-600">PASSWORD <span x-show="!isEdit">*</span>
-                        <input type="password" name="password" :required="!isEdit" class="mt-1 w-full rounded-md border border-gray-200 px-3 py-2 text-xs" :placeholder="isEdit ? 'Kosongkan jika tak ganti' : 'Minimal 6 karakter'">
+                        <input type="password" name="password" :required="!isEdit" minlength="6"
+                               oninvalid="this.setCustomValidity(this.validity.valueMissing ? 'Password wajib diisi.' : 'Password minimal 6 karakter.')"
+                               oninput="this.setCustomValidity('')"
+                               class="mt-1 w-full rounded-md border border-gray-200 px-3 py-2 text-xs" :placeholder="isEdit ? 'Kosongkan jika tak ganti' : 'Minimal 6 karakter'">
                     </label>
                 </div>
 
@@ -187,8 +213,10 @@
                     </label>
                     
                     <div class="sm:col-span-2 grid grid-cols-3 gap-2">
-                        <label class="text-[9px] font-semibold text-gray-600 uppercase">GAJI HARIAN (RP)
-                            <input type="text" x-model="displayWage" @input="formatWage($event, 'base_daily_wage')" required class="mt-1 w-full rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-xs font-bold" placeholder="0">
+                        <label class="text-[9px] font-semibold text-gray-600 uppercase">GAJI HARIAN (RP) *
+                            <input type="text" x-model="displayWage" @input="formatWage($event, 'base_daily_wage'); $el.setCustomValidity('')" required
+                                   oninvalid="this.setCustomValidity('Gaji harian wajib diisi.')"
+                                   class="mt-1 w-full rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-xs font-bold" placeholder="0">
                             <input type="hidden" name="base_daily_wage" x-model="formData.base_daily_wage">
                         </label>
                         <label class="text-[9px] font-semibold text-gray-600 uppercase">LBR 1X / JAM
@@ -203,15 +231,15 @@
                 </div>
 
                 <div class="flex gap-2 border-t border-gray-100 pt-4 mt-2">
-                    <button type="submit" class="rounded-md bg-[#0f2137] px-4 py-2 text-xs font-semibold text-white" x-text="isEdit ? 'Simpan Perubahan' : 'Tambah Karyawan'"></button>
-                    <button type="button" @click="closeFormModal()" class="rounded-md border border-gray-200 px-4 py-2 text-xs text-gray-600">Batal</button>
+                    <button type="submit" class="rounded-md bg-[#0f2137] px-4 py-2 text-xs font-semibold text-white hover:bg-[#183252]" x-text="isEdit ? 'Simpan Perubahan' : 'Tambah Karyawan'"></button>
+                    <button type="button" @click="closeFormModal()" class="rounded-md border border-gray-200 px-4 py-2 text-xs text-gray-600 hover:bg-gray-50">Batal</button>
                 </div>
             </form>
         </div>
     </div>
 
     <!-- MODAL KONFIRMASI HAPUS -->
-    <div x-cloak x-show="isDeleteModalOpen" style="display: none;" class="fixed inset-0 z-50 flex items-center justify-center bg-[#0f2137]/40 p-4 backdrop-blur-sm">
+    <div x-cloak x-show="isDeleteModalOpen" class="fixed inset-0 z-50 flex items-center justify-center bg-[#0f2137]/40 p-4 backdrop-blur-sm">
         <div @click.away="isDeleteModalOpen = false" class="w-full max-w-sm rounded-xl bg-white p-5 shadow-xl" x-transition>
             <h3 class="text-sm font-bold text-[#0f2137]">Hapus Karyawan?</h3>
             <p class="mt-3 text-xs text-gray-500">Yakin ingin menghapus <strong x-text="deleteEmployeeName"></strong>?</p>
@@ -219,41 +247,77 @@
             <form :action="deleteActionUrl" method="POST" class="mt-5 flex gap-2">
                 @csrf
                 @method('DELETE')
-                <button type="submit" class="flex-1 rounded-md bg-red-600 px-4 py-2 text-xs font-semibold text-white">Ya, Hapus</button>
-                <button type="button" @click="isDeleteModalOpen = false" class="flex-1 rounded-md border border-gray-200 px-4 py-2 text-xs">Batal</button>
+                <button type="submit" class="flex-1 rounded-md bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-700">Ya, Hapus</button>
+                <button type="button" @click="isDeleteModalOpen = false" class="flex-1 rounded-md border border-gray-200 px-4 py-2 text-xs hover:bg-gray-50">Batal</button>
             </form>
         </div>
     </div>
 </div>
 
+@php
+    $hasFormServerError = (bool) ((session('error') || $errors->any()) && old('_form_mode'));
+    $oldFormMode = old('_form_mode');
+    $oldEditingId = old('_editing_id');
+@endphp
+
 <script>
     function employeeManager() {
-        return {
-            isFormModalOpen: false, isDeleteModalOpen: false, isEdit: false,
-            formAction: '', deleteActionUrl: '', deleteEmployeeName: '',
-            formData: { name: '', username: '', phone: '', status: 'Aktif', base_daily_wage: '', overtime_rate_1x: '', overtime_rate_2x: '' },
-            displayWage: '', displayOt1: '', displayOt2: '',
+        const hasServerError = @json($hasFormServerError);
+        const oldMode = @json($oldFormMode);
+        const oldEditingId = @json($oldEditingId);
+        const updateBaseUrl = "{{ route('owner.employees.update', ':id') }}";
 
+        const helper = {
             toCleanIntString(value) {
                 if (value === null || value === undefined || value === '') return '';
                 let num = parseFloat(value);
                 if (isNaN(num)) return value.toString().replace(/[^0-9]/g, '');
                 return Math.floor(num).toString();
             },
-
             formatRupiah(value) {
                 let clean = this.toCleanIntString(value);
                 if (!clean) return '';
                 let sisa = clean.length % 3;
                 let rupiah = clean.substr(0, sisa);
                 let ribuan = clean.substr(sisa).match(/\d{3}/gi);
-
                 if (ribuan) {
                     let separator = sisa ? '.' : '';
                     rupiah += separator + ribuan.join('.');
                 }
                 return rupiah;
-            },
+            }
+        };
+
+        const oldWage = helper.toCleanIntString(@json(old('base_daily_wage', '')));
+        const oldOt1  = helper.toCleanIntString(@json(old('overtime_rate_1x', '')));
+        const oldOt2  = helper.toCleanIntString(@json(old('overtime_rate_2x', '')));
+
+        return {
+            isFormModalOpen: hasServerError,
+            serverError: hasServerError,
+            isDeleteModalOpen: false,
+            isEdit: hasServerError && oldMode === 'edit',
+            editingId: hasServerError ? (oldEditingId || '') : '',
+            formAction: (hasServerError && oldMode === 'edit' && oldEditingId)
+                ? updateBaseUrl.replace(':id', oldEditingId)
+                : "{{ route('owner.employees.store') }}",
+            deleteActionUrl: '',
+            deleteEmployeeName: '',
+            formData: hasServerError ? {
+                name: @json(old('name', '')),
+                username: @json(old('username', '')),
+                phone: @json(old('phone', '')),
+                status: @json(old('status', 'Aktif')),
+                base_daily_wage: oldWage,
+                overtime_rate_1x: oldOt1,
+                overtime_rate_2x: oldOt2
+            } : { name: '', username: '', phone: '', status: 'Aktif', base_daily_wage: '', overtime_rate_1x: '', overtime_rate_2x: '' },
+            displayWage: hasServerError ? helper.formatRupiah(oldWage) : '',
+            displayOt1: hasServerError ? helper.formatRupiah(oldOt1) : '',
+            displayOt2: hasServerError ? helper.formatRupiah(oldOt2) : '',
+
+            toCleanIntString: helper.toCleanIntString,
+            formatRupiah: helper.formatRupiah,
 
             formatWage(event, field) {
                 let rawVal = event.target.value.replace(/[^0-9]/g, '');
@@ -266,6 +330,8 @@
 
             openCreateModal() {
                 this.isEdit = false;
+                this.editingId = '';
+                this.serverError = false;
                 this.formAction = "{{ route('owner.employees.store') }}";
                 this.formData = { name: '', username: '', phone: '', status: 'Aktif', base_daily_wage: '', overtime_rate_1x: '', overtime_rate_2x: '' };
                 this.displayWage = ''; this.displayOt1 = ''; this.displayOt2 = '';
@@ -274,8 +340,9 @@
 
             openEditModal(employee) {
                 this.isEdit = true;
-                let baseUrl = "{{ route('owner.employees.update', ':id') }}";
-                this.formAction = baseUrl.replace(':id', employee.id);
+                this.editingId = employee.id;
+                this.serverError = false;
+                this.formAction = updateBaseUrl.replace(':id', employee.id);
 
                 let cleanWage = this.toCleanIntString(employee.base_daily_wage);
                 let cleanOt1  = this.toCleanIntString(employee.overtime_rate_1x);
@@ -296,7 +363,10 @@
                 this.isFormModalOpen = true;
             },
 
-            closeFormModal() { this.isFormModalOpen = false; },
+            closeFormModal() {
+                this.isFormModalOpen = false;
+                this.serverError = false;
+            },
 
             openDeleteModal(id, name) {
                 let baseUrl = "{{ route('owner.employees.destroy', ':id') }}";

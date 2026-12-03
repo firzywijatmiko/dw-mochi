@@ -7,7 +7,7 @@
     <h1 class="text-sm font-bold text-[#0f2137]">Preview Data Pesanan</h1>
     <p class="mt-1 text-xs text-gray-500">Periksa dan perbaiki data hasil parsing sebelum menyimpan pesanan.</p>
     
-    <!-- Notifikasi Error / Sukses dari Backend (Mencegah Layar Blank) -->
+    <!-- Notifikasi Error / Sukses dari Backend -->
     @if(session('success'))
         <div class="mt-4 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-xs text-green-700">
             {{ session('success') }}
@@ -25,7 +25,10 @@
         
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label class="text-[10px] font-semibold text-gray-600">NAMA PELANGGAN *
-                <input name="customer_name" x-model="form.customer_name" required class="mt-1 w-full rounded-md border border-gray-200 px-3 py-2 text-xs">
+                <input name="customer_name" x-model="form.customer_name" required
+                       oninvalid="this.setCustomValidity('Nama pelanggan wajib diisi.')"
+                       oninput="this.setCustomValidity('')"
+                       class="mt-1 w-full rounded-md border border-gray-200 px-3 py-2 text-xs">
             </label>
             
             <label class="text-[10px] font-semibold text-gray-600">NO. HP *
@@ -33,14 +36,17 @@
                        type="text" 
                        maxlength="13" 
                        pattern="^08[0-9]{8,11}$" 
-                       title="Nomor HP harus diawali dengan 08 dan terdiri dari 10-13 angka"
-                       @input="form.customer_phone = form.customer_phone.replace(/[^0-9]/g, '')"
+                       oninvalid="this.setCustomValidity(this.validity.valueMissing ? 'Nomor HP wajib diisi.' : 'Nomor HP harus diawali dengan 08 dan terdiri dari 10-13 angka.')"
+                       @input="form.customer_phone = form.customer_phone.replace(/[^0-9]/g, ''); $el.setCustomValidity('')"
                        class="mt-1 w-full rounded-md border border-gray-200 px-3 py-2 text-xs">
                 <p x-show="form.customer_phone.length > 0 && form.customer_phone.length < 10" class="mt-1 text-[9px] text-red-500">Nomor HP kurang dari 10 angka, cek kembali.</p>
             </label>
             
             <label class="text-[10px] font-semibold text-gray-600">TANGGAL &amp; JAM AMBIL *
-                <input name="pickup_at" type="datetime-local" x-model="form.pickup_at" required class="mt-1 w-full rounded-md border border-gray-200 px-3 py-2 text-xs">
+                <input name="pickup_at" type="datetime-local" x-model="form.pickup_at" required
+                       oninvalid="this.setCustomValidity('Tanggal dan waktu ambil wajib diisi.')"
+                       oninput="this.setCustomValidity('')"
+                       class="mt-1 w-full rounded-md border border-gray-200 px-3 py-2 text-xs">
                 <p x-show="!form.pickup_at" class="mt-1 text-[9px] text-red-500">Format waktu gagal dikenali, mohon diisi manual.</p>
             </label>
             
@@ -58,7 +64,10 @@
                 <template x-for="(item, index) in form.variants" :key="index">
                     <div class="mb-2 flex items-center gap-2">
                         <div class="flex-1">
-                            <select :name="'variants[' + index + '][id]'" x-model="item.variant_id" @change="updatePrice(index)" required class="w-full rounded-md border border-gray-200 px-3 py-2 text-xs">
+                            <select :name="'variants[' + index + '][id]'" x-model="item.variant_id" @change="updatePrice(index)" required
+                                    oninvalid="this.setCustomValidity('Silakan pilih varian produk.')"
+                                    oninput="this.setCustomValidity('')"
+                                    class="w-full rounded-md border border-gray-200 px-3 py-2 text-xs">
                                 <option value="">Pilih varian</option>
                                 @foreach($variants as $variant)
                                     <option value="{{ $variant->id }}" x-bind:disabled="isVariantDisabled({{ $variant->id }}, index)">
@@ -73,8 +82,9 @@
                                 min="1" 
                                 x-model="item.quantity" 
                                 @keydown="if(['-', '+', 'e', 'E', '.', ','].includes($event.key)) $event.preventDefault()"
-                                @input="if(item.quantity < 1 && item.quantity !== '') item.quantity = 1"
+                                @input="if(item.quantity < 1 && item.quantity !== '') item.quantity = 1; $el.setCustomValidity('')"
                                 @blur="if(item.quantity === '' || item.quantity < 1) item.quantity = 1"
+                                oninvalid="this.setCustomValidity(this.validity.valueMissing ? 'Jumlah wajib diisi.' : 'Jumlah minimal adalah 1.')"
                                 required 
                                 class="w-full rounded-md border border-gray-200 px-3 py-2 text-xs" 
                                 placeholder="Qty">
@@ -106,10 +116,8 @@ function previewManager() {
     const variantsData = @json($variants->keyBy('id'));
     const totalVariantChoices = Object.keys(variantsData).length;
     
-    // Inject data hasil parse dari backend
     const initialData = @json($parsedData);
     
-    // Looping data varian hasil parse agar terhubung ke form state
     let mappedVariants = initialData.variants.map(v => ({
         variant_id: v.id || '',
         quantity: v.quantity || 1,

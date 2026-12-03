@@ -8,7 +8,9 @@
     @if(session('success'))
         <div class="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-xs text-green-700">{{ session('success') }}</div>
     @endif
-    @if(session('error') || $errors->any())
+    
+    {{-- Alert di luar modal hanya muncul jika error BUKAN dari submit form modal (misal error cetak label) --}}
+    @if((session('error') || $errors->any()) && !old('_form_mode'))
         <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">{{ session('error') ?: $errors->first() }}</div>
     @endif
 
@@ -172,7 +174,7 @@
                                         </span>
                                     @else
                                         <span class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[9px] font-medium bg-orange-50 text-orange-700 border border-orange-200 whitespace-nowrap">
-                                            • Belum dicetak
+                                            - Belum dicetak
                                         </span>
                                     @endif
                                 @endif
@@ -192,7 +194,6 @@
                                     Hapus
                                 </button>
                                 
-                                {{-- Tombol Cetak Label (Belum dicetak = Navy Gelap) vs Cetak Lagi (Sudah dicetak = Abu-abu Lembut) --}}
                                 @if($isCompleted)
                                     @if($order->is_label_printed)
                                         <button type="button" 
@@ -313,11 +314,11 @@
     </div>
 
     <!-- MODAL FORM PESANAN -->
-    <div x-show="showForm" style="display:none" class="fixed inset-0 z-50 flex items-center justify-center bg-[#0f2137]/40 p-4 backdrop-blur-sm">
-        <div @click.away="showForm=false" class="w-full max-w-xl rounded-xl bg-white shadow-xl">
+    <div x-show="showForm" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-[#0f2137]/40 p-4 backdrop-blur-sm">
+        <div @click.away="closeForm()" class="w-full max-w-xl rounded-xl bg-white shadow-xl">
             <div class="flex items-center justify-between border-b border-gray-100 px-5 py-4">
                 <h3 class="text-sm font-bold text-[#0f2137]" x-text="editing ? 'Ubah Pesanan' : 'Tambah Pesanan Baru'"></h3>
-                <button @click="showForm=false" class="text-gray-400 hover:text-gray-600">
+                <button type="button" @click="closeForm()" class="text-gray-400 hover:text-gray-600">
                     <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
@@ -326,19 +327,37 @@
                 @csrf 
                 <template x-if="editing">@method('PUT')</template>
                 
+                {{-- Penanda tersembunyi untuk melacak mode form dan ID order saat validasi server gagal --}}
+                <input type="hidden" name="_form_mode" :value="editing ? 'edit' : 'create'">
+                <input type="hidden" name="_editing_id" :value="editingId">
+
+                {{-- Pesan Error Server (Duplikasi / Validasi) Tampil Di Dalam Modal --}}
+                @if((session('error') || $errors->any()) && old('_form_mode'))
+                    <div x-show="serverError" class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                        {{ session('error') ?: $errors->first() }}
+                    </div>
+                @endif
+                
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <label class="text-[11px] font-semibold text-gray-600">Nama Pelanggan *
-                        <input name="customer_name" x-model="form.customer_name" required class="mt-1 w-full rounded-md border border-gray-200 px-3 py-2 text-xs">
+                        <input name="customer_name" x-model="form.customer_name" required
+                               oninvalid="this.setCustomValidity('Nama pelanggan wajib diisi.')"
+                               oninput="this.setCustomValidity('')"
+                               class="mt-1 w-full rounded-md border border-gray-200 px-3 py-2 text-xs">
                     </label>
                     <label class="text-[11px] font-semibold text-gray-600">No. HP *
                         <input name="customer_phone" x-model="form.customer_phone" required 
                                type="text" maxlength="13" pattern="^08[0-9]{8,11}$" 
-                               @input="form.customer_phone = form.customer_phone.replace(/[^0-9]/g, '')"
+                               oninvalid="this.setCustomValidity(this.validity.valueMissing ? 'Nomor HP wajib diisi.' : 'Nomor HP harus diawali dengan 08 dan terdiri dari 10-13 angka.')"
+                               @input="form.customer_phone = form.customer_phone.replace(/[^0-9]/g, ''); $el.setCustomValidity('')"
                                class="mt-1 w-full rounded-md border border-gray-200 px-3 py-2 text-xs">
                     </label>
                     
                     <label class="text-[11px] font-semibold text-gray-600">Tanggal &amp; Jam Ambil *
-                        <input name="pickup_at" type="datetime-local" x-model="form.pickup_at" required class="mt-1 w-full rounded-md border border-gray-200 px-3 py-2 text-xs">
+                        <input name="pickup_at" type="datetime-local" x-model="form.pickup_at" required
+                               oninvalid="this.setCustomValidity('Tanggal dan waktu ambil wajib diisi.')"
+                               oninput="this.setCustomValidity('')"
+                               class="mt-1 w-full rounded-md border border-gray-200 px-3 py-2 text-xs">
                     </label>
                     <label class="text-[11px] font-semibold text-gray-600">Status
                         <select name="status" x-model="form.status" class="mt-1 w-full rounded-md border border-gray-200 px-3 py-2 text-xs">
@@ -354,7 +373,10 @@
                         <template x-for="(item, index) in form.variants" :key="index">
                             <div class="mb-2 flex items-center gap-2">
                                 <div class="flex-1">
-                                    <select :name="'variants[' + index + '][id]'" x-model="item.variant_id" @change="updatePrice(index)" required class="w-full rounded-md border border-gray-200 bg-white px-3 py-2 text-xs">
+                                    <select :name="'variants[' + index + '][id]'" x-model="item.variant_id" @change="updatePrice(index)" required
+                                            oninvalid="this.setCustomValidity('Silakan pilih varian produk.')"
+                                            oninput="this.setCustomValidity('')"
+                                            class="w-full rounded-md border border-gray-200 bg-white px-3 py-2 text-xs">
                                         <option value="">Pilih varian</option>
                                         @foreach($variants as $variant)
                                             <option value="{{ $variant->id }}" x-bind:disabled="isVariantDisabled({{ $variant->id }}, index)">
@@ -364,7 +386,10 @@
                                     </select>
                                 </div>
                                 <div class="w-24">
-                                    <input :name="'variants[' + index + '][quantity]'" type="number" min="1" x-model="item.quantity" required class="w-full rounded-md border border-gray-200 bg-white px-3 py-2 text-xs" placeholder="Qty">
+                                    <input :name="'variants[' + index + '][quantity]'" type="number" min="1" x-model="item.quantity" required
+                                           oninvalid="this.setCustomValidity(this.validity.valueMissing ? 'Jumlah wajib diisi.' : 'Jumlah minimal adalah 1.')"
+                                           oninput="this.setCustomValidity('')"
+                                           class="w-full rounded-md border border-gray-200 bg-white px-3 py-2 text-xs" placeholder="Qty">
                                 </div>
                                 <input type="hidden" :name="'variants[' + index + '][price]'" :value="item.price">
                                 <div>
@@ -387,14 +412,14 @@
                 
                 <div class="flex gap-2 border-t border-gray-100 pt-4">
                     <button class="rounded-md bg-[#0f2137] px-4 py-2 text-xs font-medium text-white hover:bg-[#183252]" x-text="editing ? 'Simpan Perubahan' : 'Simpan Pesanan'"></button>
-                    <button type="button" @click="showForm=false" class="rounded-md border border-gray-200 px-4 py-2 text-xs text-gray-600 hover:bg-gray-50">Batal</button>
+                    <button type="button" @click="closeForm()" class="rounded-md border border-gray-200 px-4 py-2 text-xs text-gray-600 hover:bg-gray-50">Batal</button>
                 </div>
             </form>
         </div>
     </div>
 
     <!-- MODAL WHATSAPP PARSER -->
-    <div x-show="showWa" style="display:none" class="fixed inset-0 z-50 flex items-center justify-center bg-[#0f2137]/40 p-4 backdrop-blur-sm">
+    <div x-show="showWa" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-[#0f2137]/40 p-4 backdrop-blur-sm">
         <div class="w-full max-w-lg rounded-xl bg-white p-5 shadow-xl" @click.away="showWa=false">
             <div class="flex items-center justify-between">
                 <h3 class="text-sm font-bold text-[#0f2137]">Parsing dari WhatsApp</h3>
@@ -405,7 +430,10 @@
             
             <form action="{{ route('owner.orders.parse_wa') }}" method="POST" class="mt-3" @submit.prevent="submitWaForm($event)">
                 @csrf
-                <textarea name="raw_template" x-model="waText" required rows="8" class="w-full rounded-md border border-gray-200 p-3 text-xs" placeholder="Tempel teks WhatsApp di sini..."></textarea>
+                <textarea name="raw_template" x-model="waText" required rows="8"
+                          oninvalid="this.setCustomValidity('Teks WhatsApp tidak boleh kosong.')"
+                          oninput="this.setCustomValidity('')"
+                          class="w-full rounded-md border border-gray-200 p-3 text-xs" placeholder="Tempel teks WhatsApp di sini..."></textarea>
                 
                 <p x-show="waError" x-text="waError" class="mt-2 text-xs font-semibold text-red-500" style="display:none;"></p>
                 
@@ -420,7 +448,7 @@
     </div>
 
     <!-- MODAL HAPUS -->
-    <div x-show="showDelete" style="display:none" class="fixed inset-0 z-50 flex items-center justify-center bg-[#0f2137]/40 p-4">
+    <div x-show="showDelete" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-[#0f2137]/40 p-4">
         <div class="w-full max-w-sm rounded-xl bg-white p-5 shadow-xl">
             <h3 class="text-sm font-bold text-[#0f2137]">Hapus Pesanan?</h3>
             <p class="mt-2 text-xs text-gray-500">Yakin ingin menghapus pesanan <strong x-text="deleteName"></strong>?</p>
@@ -483,6 +511,19 @@
     </div>
 </div>
 
+@php
+    $hasFormServerError = (bool) ((session('error') || $errors->any()) && old('_form_mode'));
+    $oldFormMode = old('_form_mode');
+    $oldEditingId = old('_editing_id');
+    $oldVariants = old('variants') ? collect(old('variants'))->map(function ($v) {
+        return [
+            'variant_id' => $v['id'] ?? '',
+            'quantity'   => $v['quantity'] ?? 1,
+            'price'      => $v['price'] ?? 0,
+        ];
+    })->values()->all() : null;
+@endphp
+
 <script>
 function orderManager() {
     const variants = @json($variants->keyBy('id'));
@@ -493,17 +534,36 @@ function orderManager() {
         status: 'pending', notes: '', 
         variants: [{ variant_id: '', quantity: 1, price: 0 }] 
     };
+
+    const hasServerError = @json($hasFormServerError);
+    const oldMode = @json($oldFormMode);
+    const oldEditingId = @json($oldEditingId);
+    const initialForm = hasServerError ? {
+        customer_name: @json(old('customer_name', '')),
+        customer_phone: @json(old('customer_phone', '')),
+        pickup_at: @json(old('pickup_at', '')),
+        status: @json(old('status', 'pending')),
+        notes: @json(old('notes', '')),
+        variants: @json($oldVariants) || [{ variant_id: '', quantity: 1, price: 0 }]
+    } : JSON.parse(JSON.stringify(empty));
     
     const printableOrderIds = @json($orders->where('status', 'completed')->pluck('id')->values());
 
     return {
-        showForm: false, showWa: false, showDelete: false, showLabel: false, editing: false, 
-        formAction: '{{ route('owner.orders.store') }}', deleteAction: '', deleteName: '', 
+        showForm: hasServerError, 
+        serverError: hasServerError,
+        showWa: false, showDelete: false, showLabel: false, 
+        editing: hasServerError && oldMode === 'edit', 
+        editingId: hasServerError ? (oldEditingId || '') : '',
+        formAction: (hasServerError && oldMode === 'edit' && oldEditingId) 
+            ? '{{ url('/owner/orders') }}/' + oldEditingId 
+            : '{{ route('owner.orders.store') }}', 
+        deleteAction: '', deleteName: '', 
         labelOrder: { details: [] }, labelUrl: '', 
         selectedOrders: [], 
         searchQuery: @js($search ?? ''),
         hasServerFilter: @json((bool) ($status || $pickupDate || $search)),
-        form: JSON.parse(JSON.stringify(empty)),
+        form: initialForm,
 
         waText: '',
         waError: '',
@@ -572,14 +632,22 @@ function orderManager() {
         },
         canAddMoreVariants() { return this.form.variants.length < totalVariantChoices; },
 
+        closeForm() {
+            this.showForm = false;
+            this.serverError = false;
+        },
         openCreate() { 
             this.editing = false; 
+            this.editingId = '';
+            this.serverError = false;
             this.form = JSON.parse(JSON.stringify(empty)); 
             this.formAction = '{{ route('owner.orders.store') }}'; 
             this.showForm = true; 
         },
         openEdit(order) { 
             this.editing = true; 
+            this.editingId = order.id;
+            this.serverError = false;
             let loadedVariants = order.details.map(d => ({ variant_id: d.product_variant_id, quantity: d.quantity, price: d.unit_price }));
             this.form = { 
                 customer_name: order.customer_name, customer_phone: order.customer_phone, 

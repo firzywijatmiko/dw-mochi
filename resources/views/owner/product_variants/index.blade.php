@@ -10,8 +10,10 @@
     @if(session('success'))
         <div class="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-xs text-green-700">{{ session('success') }}</div>
     @endif
-    @if($errors->any())
-        <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">{{ $errors->first() }}</div>
+
+    {{-- Alert di luar modal hanya muncul jika error BUKAN berasal dari modal Tambah/Ubah (misal gagal hapus karena dipakai pesanan) --}}
+    @if((session('error') || $errors->any()) && !old('_form_mode'))
+        <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">{{ session('error') ?: $errors->first() }}</div>
     @endif
 
     <div class="flex justify-end">
@@ -33,7 +35,7 @@
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-[#f1eeeb] text-gray-600">
-                    @forelse($variants as$variant)
+                    @forelse($variants as $variant)
                     <tr class="hover:bg-[#fcfbf9] transition">
                         <td class="px-4 py-3 font-medium text-[#0f2137]">{{ $variant->name }}</td>
                         <td class="px-4 py-3">Rp {{ number_format($variant->price, 0, ',', '.') }}</td>
@@ -66,7 +68,7 @@
 
         {{-- Footer Tabel: Pagination Terintegrasi --}}
         @if(method_exists($variants, 'total'))
-            @php $currentPerPage =$perPage ?? request('per_page', 10); @endphp
+            @php $currentPerPage = $perPage ?? request('per_page', 10); @endphp
             <div class="flex flex-col gap-3 border-t border-[#e7e0d8] bg-[#faf9f7] px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between text-xs text-gray-600">
                 <div class="flex flex-wrap items-center gap-3">
                     <form action="{{ route('owner.product_variants.index') }}" method="GET" class="flex items-center gap-1.5">
@@ -81,7 +83,7 @@
                     <span class="hidden sm:inline text-gray-300">|</span>
 
                     <span class="text-gray-500">
-                        Menampilkan <strong class="text-gray-700">{{ $variants->firstItem() ?? 0 }} - {{$variants->lastItem() ?? 0 }}</strong> dari <strong class="text-gray-700">{{ $variants->total() }}</strong> data
+                        Menampilkan <strong class="text-gray-700">{{ $variants->firstItem() ?? 0 }} - {{ $variants->lastItem() ?? 0 }}</strong> dari <strong class="text-gray-700">{{ $variants->total() }}</strong> data
                     </span>
                 </div>
 
@@ -99,7 +101,10 @@
                             @endif
 
                             @php
-                                $current = $variants->currentPage();$last    = $variants->lastPage();$start   = max(1, $current - 2);$end     = min($last,$current + 2);
+                                $current = $variants->currentPage();
+                                $last    = $variants->lastPage();
+                                $start   = max(1, $current - 2);
+                                $end     = min($last, $current + 2);
                             @endphp
 
                             @if($start > 1)
@@ -108,15 +113,15 @@
                             @endif
 
                             @for($i = $start; $i <= $end; $i++)
-                                @if($i ==$current)
+                                @if($i == $current)
                                     <span class="flex h-7 min-w-[28px] items-center justify-center rounded-full bg-[#0f2137] px-2 text-xs font-semibold text-white shadow-sm">{{ $i }}</span>
                                 @else
                                     <a href="{{ $variants->url($i) }}" class="flex h-7 min-w-[28px] items-center justify-center rounded-md px-2 text-xs text-gray-600 hover:bg-gray-200/60 transition">{{ $i }}</a>
                                 @endif
                             @endfor
 
-                            @if($end <$last)
-                                @if($end <$last - 1) <span class="px-1 text-gray-400">...</span> @endif
+                            @if($end < $last)
+                                @if($end < $last - 1) <span class="px-1 text-gray-400">...</span> @endif
                                 <a href="{{ $variants->url($last) }}" class="flex h-7 min-w-[28px] items-center justify-center rounded-md px-2 text-xs text-gray-600 hover:bg-gray-200/60">{{ $last }}</a>
                             @endif
 
@@ -143,23 +148,39 @@
     </div>
 
     <!-- MODAL FORM (TAMBAH / UBAH PRODUK) -->
-    <div x-cloak x-show="isFormModalOpen" style="display: none;" class="fixed inset-0 z-50 flex items-center justify-center bg-[#0f2137]/40 p-4 backdrop-blur-sm">
+    <div x-cloak x-show="isFormModalOpen" class="fixed inset-0 z-50 flex items-center justify-center bg-[#0f2137]/40 p-4 backdrop-blur-sm">
         <div @click.away="closeFormModal()" class="bg-white rounded-xl shadow-xl w-full max-w-sm overflow-hidden" x-transition>
             <div class="px-5 py-4 border-b border-gray-100 flex justify-between items-center">
                 <h3 class="font-bold text-[#0f2137] text-sm" x-text="isEdit ? 'Ubah Data Produk' : 'Tambah Produk Baru'"></h3>
-                <button @click="closeFormModal()" class="text-gray-400">✕</button>
+                <button type="button" @click="closeFormModal()" class="text-gray-400 hover:text-gray-600">✕</button>
             </div>
 
             <form :action="formAction" method="POST" class="p-5 space-y-3">
                 @csrf
                 <template x-if="isEdit">@method('PUT')</template>
 
+                {{-- Penanda mode form & ID produk saat validasi server gagal --}}
+                <input type="hidden" name="_form_mode" :value="isEdit ? 'edit' : 'create'">
+                <input type="hidden" name="_editing_id" :value="editingId">
+
+                {{-- Pesan Error Server (Duplikasi Nama / Harga Kurang) Tampil Di Dalam Modal --}}
+                @if((session('error') || $errors->any()) && old('_form_mode'))
+                    <div x-show="serverError" class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                        {{ session('error') ?: $errors->first() }}
+                    </div>
+                @endif
+
                 <label class="block text-[10px] font-semibold text-gray-600">NAMA PRODUK *
-                    <input type="text" name="name" x-model="formData.name" required class="mt-1 w-full px-3 py-2 border border-gray-200 rounded-md text-xs focus:ring-1 focus:ring-[#0f2137] outline-none" placeholder="Cth: Daifuku Coklat">
+                    <input type="text" name="name" x-model="formData.name" required
+                           oninvalid="this.setCustomValidity('Nama produk wajib diisi.')"
+                           oninput="this.setCustomValidity('')"
+                           class="mt-1 w-full px-3 py-2 border border-gray-200 rounded-md text-xs focus:ring-1 focus:ring-[#0f2137] outline-none" placeholder="Cth: Daifuku Coklat">
                 </label>
                 
                 <label class="block text-[10px] font-semibold text-gray-600">HARGA PER PCS (RP) *
-                    <input type="text" x-model="formattedPrice" @input="formatPrice" required class="mt-1 w-full px-3 py-2 border border-gray-200 rounded-md text-xs focus:ring-1 focus:ring-[#0f2137] outline-none" placeholder="1.000">
+                    <input type="text" x-model="formattedPrice" @input="formatPrice($event); $el.setCustomValidity('')" required
+                           oninvalid="this.setCustomValidity('Harga per pcs wajib diisi.')"
+                           class="mt-1 w-full px-3 py-2 border border-gray-200 rounded-md text-xs focus:ring-1 focus:ring-[#0f2137] outline-none" placeholder="1.000">
                     <input type="hidden" name="price" x-model="formData.price">
                 </label>
                 
@@ -171,35 +192,61 @@
                 </label>
 
                 <div class="flex gap-2 pt-3 border-t border-gray-100">
-                    <button type="submit" class="flex-1 bg-[#0f2137] text-white px-4 py-2 rounded-md text-xs font-semibold">Simpan</button>
-                    <button type="button" @click="closeFormModal()" class="flex-1 border border-gray-200 px-4 py-2 rounded-md text-xs text-gray-600">Batal</button>
+                    <button type="submit" class="flex-1 bg-[#0f2137] text-white px-4 py-2 rounded-md text-xs font-semibold hover:bg-[#183252]">Simpan</button>
+                    <button type="button" @click="closeFormModal()" class="flex-1 border border-gray-200 px-4 py-2 rounded-md text-xs text-gray-600 hover:bg-gray-50">Batal</button>
                 </div>
             </form>
         </div>
     </div>
 
     <!-- MODAL KONFIRMASI HAPUS -->
-    <div x-cloak x-show="isDeleteModalOpen" style="display: none;" class="fixed inset-0 z-50 flex items-center justify-center bg-[#0f2137]/40 p-4 backdrop-blur-sm">
+    <div x-cloak x-show="isDeleteModalOpen" class="fixed inset-0 z-50 flex items-center justify-center bg-[#0f2137]/40 p-4 backdrop-blur-sm">
         <div @click.away="isDeleteModalOpen = false" class="bg-white rounded-xl shadow-xl w-full max-w-sm p-5" x-transition>
             <h3 class="text-sm font-bold text-[#0f2137] mb-2">Hapus Produk?</h3>
-            <p class="text-[10px] text-gray-500 mb-5">Apakah Yakin Ingin Menghapus <strong x-text="deleteProductName" class="text-gray-800"></strong>?</p>
+            <p class="text-[10px] text-gray-500 mb-5">Apakah yakin ingin menghapus <strong x-text="deleteProductName" class="text-gray-800"></strong>?</p>
             
             <form :action="deleteActionUrl" method="POST" class="flex gap-2">
                 @csrf @method('DELETE')
-                <button type="submit" class="flex-1 rounded-md bg-red-600 px-4 py-2 text-xs font-semibold text-white">Ya, Hapus</button>
-                <button type="button" @click="isDeleteModalOpen = false" class="flex-1 rounded-md border border-gray-200 px-4 py-2 text-xs text-gray-600">Batal</button>
+                <button type="submit" class="flex-1 rounded-md bg-red-600 px-4 py-2 text-xs font-semibold text-white hover:bg-red-700">Ya, Hapus</button>
+                <button type="button" @click="isDeleteModalOpen = false" class="flex-1 rounded-md border border-gray-200 px-4 py-2 text-xs text-gray-600 hover:bg-gray-50">Batal</button>
             </form>
         </div>
     </div>
 
 </div>
 
+@php
+    $hasFormServerError = (bool) ((session('error') || $errors->any()) && old('_form_mode'));
+    $oldFormMode = old('_form_mode');
+    $oldEditingId = old('_editing_id');
+    $oldPriceRaw = preg_replace('/\D/', '', (string) old('price', ''));
+    $oldPriceFormatted = $oldPriceRaw !== '' ? number_format((int) $oldPriceRaw, 0, ',', '.') : '';
+@endphp
+
 <script>
     function productVariantManager() {
+        const hasServerError = @json($hasFormServerError);
+        const oldMode = @json($oldFormMode);
+        const oldEditingId = @json($oldEditingId);
+        const updateBaseUrl = "{{ route('owner.product_variants.update', ':id') }}";
+
         return {
-            isFormModalOpen: false, isDeleteModalOpen: false, isEdit: false,
-            formAction: '', deleteActionUrl: '', deleteProductName: '',
-            formData: { name: '', price: '', is_active: 1 }, formattedPrice: '',
+            isFormModalOpen: hasServerError,
+            serverError: hasServerError,
+            isDeleteModalOpen: false,
+            isEdit: hasServerError && oldMode === 'edit',
+            editingId: hasServerError ? (oldEditingId || '') : '',
+            formAction: (hasServerError && oldMode === 'edit' && oldEditingId)
+                ? updateBaseUrl.replace(':id', oldEditingId)
+                : "{{ route('owner.product_variants.store') }}",
+            deleteActionUrl: '',
+            deleteProductName: '',
+            formData: hasServerError ? {
+                name: @json(old('name', '')),
+                price: @json($oldPriceRaw),
+                is_active: @json(old('is_active', 1))
+            } : { name: '', price: '', is_active: 1 },
+            formattedPrice: hasServerError ? @json($oldPriceFormatted) : '',
             
             formatPrice(e) {
                 let rawValue = e.target.value.replace(/\D/g, "");
@@ -208,6 +255,8 @@
             },
             openCreateModal() {
                 this.isEdit = false;
+                this.editingId = '';
+                this.serverError = false;
                 this.formAction = "{{ route('owner.product_variants.store') }}";
                 this.formData = { name: '', price: '', is_active: 1 };
                 this.formattedPrice = '';
@@ -215,13 +264,17 @@
             },
             openEditModal(variant) {
                 this.isEdit = true;
-                let baseUrl = "{{ route('owner.product_variants.update', ':id') }}";
-                this.formAction = baseUrl.replace(':id', variant.id);
+                this.editingId = variant.id;
+                this.serverError = false;
+                this.formAction = updateBaseUrl.replace(':id', variant.id);
                 this.formData = { name: variant.name, price: variant.price, is_active: variant.is_active };
                 this.formattedPrice = new Intl.NumberFormat('id-ID').format(variant.price);
                 this.isFormModalOpen = true;
             },
-            closeFormModal() { this.isFormModalOpen = false; },
+            closeFormModal() {
+                this.isFormModalOpen = false;
+                this.serverError = false;
+            },
             openDeleteModal(id, name) {
                 let baseUrl = "{{ route('owner.product_variants.destroy', ':id') }}";
                 this.deleteActionUrl = baseUrl.replace(':id', id);

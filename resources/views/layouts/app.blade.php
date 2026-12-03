@@ -149,7 +149,7 @@
                                     </button>
                                 </form>
                                 <button @click="showLogoutModal = false" type="button" class="w-full sm:w-1/2 px-4 py-2.5 sm:py-2 border border-gray-200 rounded-lg text-xs font-medium text-gray-600 hover:bg-gray-50 transition">
-                                    Batal
+                                    Tidak, Batalkan
                                 </button>
                             </div>
                         </div>

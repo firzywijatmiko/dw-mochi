@@ -5,7 +5,7 @@
 
 @section('content')
 <style>[x-cloak] { display: none !important; }</style>
-<div x-data="payrollFilter()" class="space-y-4">
+<div x-data="payrollPage()" class="space-y-4">
 
     @if(session('success'))
         <div class="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-xs text-green-700">
@@ -144,6 +144,7 @@
                         @php
                             $name = $p->employee->name ?? '-';
                             $paid = $p->status === 'Dibayar';
+                            $formattedTotal = 'Rp ' . number_format($p->total_pay, 0, ',', '.');
                         @endphp
                         <tr class="hover:bg-[#fcfbf9] transition">
                             <td class="px-4 py-3 font-semibold text-[#0f2137]">{{ $name }}</td>
@@ -156,7 +157,7 @@
                             </td>
                             <td class="px-4 py-3 whitespace-nowrap">Rp {{ number_format($p->overtime_pay, 0, ',', '.') }}</td>
                             <td class="px-4 py-3 whitespace-nowrap">Rp {{ number_format($p->sick_pay, 0, ',', '.') }}</td>
-                            <td class="px-4 py-3 font-bold text-gray-800 whitespace-nowrap">Rp {{ number_format($p->total_pay, 0, ',', '.') }}</td>
+                            <td class="px-4 py-3 font-bold text-gray-800 whitespace-nowrap">{{ $formattedTotal }}</td>
                             <td class="px-4 py-3">
                                 @if($paid)
                                     <span class="inline-flex items-center px-2.5 py-0.5 text-[10px] font-medium rounded-md border bg-emerald-50 text-emerald-700 border-emerald-200 whitespace-nowrap">
@@ -169,8 +170,9 @@
                                     <form method="POST" action="{{ route('owner.payrolls.status', $p->id) }}">
                                         @csrf
                                         @method('PUT')
-                                        <select name="status" data-current="{{ $p->status }}"
-                                            onchange="if (confirm('Tandai gaji {{ addslashes($name) }} sudah dibayar? Setelah dibayar, status terkunci dan tidak bisa dikembalikan.')) { this.form.submit(); } else { this.value = this.dataset.current; }"
+                                        <select name="status"
+                                            data-current="{{ $p->status }}"
+                                            @change="openPayConfirm($event, @js($name), @js($p->period_label), @js($formattedTotal))"
                                             class="px-2.5 py-1 text-[10px] font-medium rounded-md border cursor-pointer focus:outline-none bg-amber-50 text-amber-700 border-amber-200">
                                             <option value="Belum Dibayar" selected>Belum Dibayar</option>
                                             <option value="Dibayar">Sudah Dibayar</option>
@@ -282,10 +284,66 @@
         @endif
     </div>
 
+    <!-- ================= MODAL KONFIRMASI PEMBAYARAN GAJI ================= -->
+    <div x-show="confirmModal.open"
+         x-cloak
+         @keydown.escape.window="cancelPayConfirm()"
+         class="fixed inset-0 z-50 flex items-center justify-center bg-[#0f2137]/50 backdrop-blur-[1px] p-4">
+        
+        <div @click.away="cancelPayConfirm()"
+             class="w-full max-w-md rounded-2xl border border-[#e7e0d8] bg-white p-5 sm:p-6 shadow-xl">
+            
+            <!-- Judul Modal -->
+            <div class="border-b border-gray-100 pb-3">
+                <h3 class="text-sm sm:text-base font-bold text-[#0f2137]">
+                    Konfirmasi Pembayaran Gaji
+                </h3>
+                <p class="text-xs text-gray-500 mt-0.5">
+                    Pastikan nominal dan periode gaji sudah sesuai sebelum dikonfirmasi.
+                </p>
+            </div>
+
+            <!-- Detail Ringkasan Gaji -->
+            <div class="my-4 rounded-xl border border-[#e7e0d8] bg-[#faf9f7] p-3.5 space-y-2 text-xs">
+                <div class="flex items-center justify-between">
+                    <span class="text-gray-500">Karyawan</span>
+                    <span class="font-bold text-[#0f2137]" x-text="confirmModal.employeeName"></span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-gray-500">Periode</span>
+                    <span class="font-medium text-gray-700" x-text="confirmModal.period"></span>
+                </div>
+                <div class="flex items-center justify-between pt-2 border-t border-[#e7e0d8]">
+                    <span class="text-gray-500">Total Dibayarkan</span>
+                    <span class="text-sm font-bold text-[#0f2137]" x-text="confirmModal.totalPay"></span>
+                </div>
+            </div>
+
+            <!-- Peringatan Kunci Permanen -->
+            <div class="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[11px] text-amber-800 leading-relaxed">
+                Setelah ditandai <span class="font-bold">Sudah Dibayar</span>, status penggajian akan terkunci permanen dan slip gaji otomatis diterbitkan untuk karyawan.
+            </div>
+
+            <!-- Tombol Aksi (Label Teks Eksplisit) -->
+            <div class="mt-5 flex items-center justify-end gap-2.5">
+                <button type="button"
+                        @click="cancelPayConfirm()"
+                        class="rounded-lg border border-gray-300 bg-gray-100 px-4 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-200 transition cursor-pointer">
+                    Batal
+                </button>
+                <button type="button"
+                        @click="submitPayConfirm()"
+                        class="rounded-lg bg-[#0f2137] px-4 py-2 text-xs font-bold text-white hover:bg-[#1a3556] transition cursor-pointer">
+                    Ya, Tandai Sudah Dibayar
+                </button>
+            </div>
+        </div>
+    </div>
+
 </div>
 
 <script>
-function payrollFilter() {
+function payrollPage() {
     const allEmployees = @json($employees->map(fn($e) => ['id' => $e->id, 'name' => $e->name])->values());
     const initialId = @json((string) ($selectedEmployee ?? ''));
     const initialEmp = allEmployees.find(e => String(e.id) === initialId);
@@ -296,6 +354,14 @@ function payrollFilter() {
         empSearch: '',
         selectedEmpId: initialId,
         selectedEmpName: initialEmp ? initialEmp.name : 'Semua Karyawan',
+
+        confirmModal: {
+            open: false,
+            employeeName: '',
+            period: '',
+            totalPay: '',
+            selectEl: null,
+        },
 
         get filteredEmployees() {
             if (!this.empSearch.trim()) return this.employees;
@@ -309,6 +375,35 @@ function payrollFilter() {
             this.$nextTick(() => {
                 this.$refs.empFilterForm.submit();
             });
+        },
+
+        openPayConfirm(event, name, period, totalPay) {
+            const select = event.target;
+            if (select.value !== 'Dibayar') return;
+
+            this.confirmModal = {
+                open: true,
+                employeeName: name,
+                period: period,
+                totalPay: totalPay,
+                selectEl: select,
+            };
+        },
+
+        cancelPayConfirm() {
+            if (this.confirmModal.selectEl) {
+                this.confirmModal.selectEl.value = this.confirmModal.selectEl.dataset.current || 'Belum Dibayar';
+            }
+            this.confirmModal.open = false;
+            this.confirmModal.selectEl = null;
+        },
+
+        submitPayConfirm() {
+            if (this.confirmModal.selectEl) {
+                const form = this.confirmModal.selectEl.closest('form');
+                this.confirmModal.open = false;
+                form.submit();
+            }
         }
     }
 }

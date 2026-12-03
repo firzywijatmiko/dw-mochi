@@ -83,6 +83,52 @@ class DashboardController extends Controller
             'total_lembur'    => $weeklyAttendances->sum(fn ($att) => ($att->overtime_1x ?? 0) + ($att->overtime_2x ?? 0)),
         ];
 
-        return view('employee.dashboard', compact('employee', 'attendanceToday', 'salaryData'));
+        // Cek apakah karyawan sudah check-in hari ini
+        $canViewProductionOrders = $attendanceToday
+            && $attendanceToday->attendance_status === 'hadir'
+            && !is_null($attendanceToday->check_in_at);
+
+        $activeProductionOrders = collect();
+        $completedProductionOrders = collect();
+        $variantSummary = collect();
+        $totalRemainingPcs = 0;
+
+        if ($canViewProductionOrders) {
+            $allTodayOrders = Order::with(['details.productVariant'])
+                ->whereDate('pickup_at', $today)
+                ->whereIn('status', ['pending', 'process', 'completed'])
+                ->orderBy('pickup_at', 'asc')
+                ->get();
+
+            // Pisahkan pesanan yang MASIH HARUS DIBUAT vs SUDAH SELESAI
+            $activeProductionOrders = $allTodayOrders->whereIn('status', ['pending', 'process'])->values();
+            $completedProductionOrders = $allTodayOrders->where('status', 'completed')->values();
+
+            // Hitung total pcs yang masih harus diproduksi hari ini
+            $totalRemainingPcs = $activeProductionOrders->sum(
+                fn ($order) => $order->details->sum('quantity')
+            );
+
+            // Rekap total produksi per varian rasa (hanya dari pesanan yang belum selesai)
+            $variantSummary = $activeProductionOrders
+                ->flatMap(fn ($order) => $order->details)
+                ->groupBy(fn ($detail) => $detail->productVariant->name ?? $detail->productVariant->variant_name ?? 'Varian Mochi')
+                ->map(fn ($items, $variantName) => [
+                    'name' => $variantName,
+                    'qty'  => $items->sum('quantity'),
+                ])
+                ->values();
+        }
+
+        return view('employee.dashboard', compact(
+            'employee',
+            'attendanceToday',
+            'salaryData',
+            'canViewProductionOrders',
+            'activeProductionOrders',
+            'completedProductionOrders',
+            'variantSummary',
+            'totalRemainingPcs'
+        ));
     }
 }

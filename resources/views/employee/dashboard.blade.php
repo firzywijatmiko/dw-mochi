@@ -7,7 +7,6 @@
         
         <!-- Header Top: Profile & Logout -->
         <div class="flex justify-between items-start gap-4 mb-2">
-            <!-- Info Profil -->
             <div class="flex items-center gap-3">
                 <div class="w-10 h-10 shrink-0 bg-white/10 rounded-full flex items-center justify-center border border-white/20">
                     <svg class="w-5 h-5 text-[#e8d5c4]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
@@ -18,7 +17,6 @@
                 </div>
             </div>
             
-            <!-- Tombol Logout Memicu Modal di AlpineJS -->
             <button @click="showLogoutModal = true" type="button" class="shrink-0 mt-0.5 bg-red-500/20 hover:bg-red-500/40 border border-red-500/50 text-red-100 text-xs font-bold py-1.5 px-3 rounded-lg flex items-center transition-all cursor-pointer">
                 <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
                 Keluar
@@ -74,46 +72,43 @@
                             </p>
                         </div>
                     @else
-                    <div class="flex items-center justify-between bg-[#eef5fc] border border-[#d1e3f8] p-3 rounded-xl mb-4">
-                        <div class="flex items-center">
-                            <span class="rounded-md bg-[#4c83b5] p-1.5 text-white mr-3">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"></path></svg>
-                            </span>
-                            <div>
-                                <p class="text-[10px] font-semibold text-gray-500 uppercase">Waktu Masuk</p>
-                                <p class="font-bold text-[#0f2137] text-sm">{{ $attendanceToday->check_in_at->format('H:i') }} WIB</p>
-                            </div>
-                        </div>
-                        <span class="bg-[#4c83b5] text-white text-[9px] px-2 py-1 rounded-full font-bold">Tercatat</span>
-                    </div>
-                    
-                    @if(!$attendanceToday->check_out_at)
-                        <!-- Tombol Check-Out -->
-                        <button id="btn-checkout" class="w-full bg-[#c28455] hover:bg-[#a66f46] text-white font-bold py-3.5 rounded-xl shadow-sm transition duration-200 text-sm opacity-50 cursor-not-allowed flex justify-center items-center gap-2" disabled>
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
-                            Selesaikan Pekerjaan (Check-Out)
-                        </button>
-                    @else
-                        <div class="flex items-center justify-between bg-[#edf8f2] border border-[#c3ebd5] p-3 rounded-xl mb-4">
+                        <div class="flex items-center justify-between bg-[#eef5fc] border border-[#d1e3f8] p-3 rounded-xl mb-4">
                             <div class="flex items-center">
-                                <span class="rounded-md bg-[#3f9b72] p-1.5 text-white mr-3">
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+                                <span class="rounded-md bg-[#4c83b5] p-1.5 text-white mr-3">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"></path></svg>
                                 </span>
                                 <div>
-                                    <p class="text-[10px] font-semibold text-gray-500 uppercase">Waktu Pulang</p>
-                                    <p class="font-bold text-[#0f2137] text-sm">{{ $attendanceToday->check_out_at->format('H:i') }} WIB</p>
+                                    <p class="text-[10px] font-semibold text-gray-500 uppercase">Waktu Masuk</p>
+                                    <p class="font-bold text-[#0f2137] text-sm">{{ $attendanceToday->check_in_at->format('H:i') }} WIB</p>
                                 </div>
                             </div>
-                            <span class="bg-[#3f9b72] text-white text-[9px] px-2 py-1 rounded-full font-bold">Tercatat</span>
+                            <span class="bg-[#4c83b5] text-white text-[9px] px-2 py-1 rounded-full font-bold">Tercatat</span>
                         </div>
-                        <div class="text-center mt-2 text-xs text-[#3f9b72] font-semibold bg-[#edf8f2] py-2 rounded-lg border border-[#c3ebd5]">
-                            Kerja bagus hari ini! Presensi telah selesai.
-                        </div>
+                        
+                        @if(!$attendanceToday->check_out_at)
+                            <button id="btn-checkout" class="w-full bg-[#c28455] hover:bg-[#a66f46] text-white font-bold py-3.5 rounded-xl shadow-sm transition duration-200 text-sm opacity-50 cursor-not-allowed flex justify-center items-center gap-2" disabled>
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+                                Selesaikan Pekerjaan (Check-Out)
+                            </button>
+                        @else
+                            <div class="flex items-center justify-between bg-[#edf8f2] border border-[#c3ebd5] p-3 rounded-xl mb-4">
+                                <div class="flex items-center">
+                                    <span class="rounded-md bg-[#3f9b72] p-1.5 text-white mr-3">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+                                    </span>
+                                    <div>
+                                        <p class="text-[10px] font-semibold text-gray-500 uppercase">Waktu Pulang</p>
+                                        <p class="font-bold text-[#0f2137] text-sm">{{ $attendanceToday->check_out_at->format('H:i') }} WIB</p>
+                                    </div>
+                                </div>
+                                <span class="bg-[#3f9b72] text-white text-[9px] px-2 py-1 rounded-full font-bold">Tercatat</span>
+                            </div>
+                            <div class="text-center mt-2 text-xs text-[#3f9b72] font-semibold bg-[#edf8f2] py-2 rounded-lg border border-[#c3ebd5]">
+                                Kerja bagus hari ini! Presensi telah selesai.
+                            </div>
+                        @endif
                     @endif
-                    @endif
-
                 @else
-                    <!-- Tombol Check-In -->
                     <button id="btn-checkin" class="w-full bg-[#0f2137] hover:bg-[#183252] text-white font-bold py-3.5 rounded-xl shadow-sm transition duration-200 text-sm opacity-50 cursor-not-allowed flex justify-center items-center gap-2" disabled>
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"></path></svg>
                         Check-In Sekarang
@@ -134,7 +129,6 @@
             <!-- CARD RINGKASAN GAJI & AKTIVITAS MINGGU INI -->
             <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-[#e7e0d8] h-full flex flex-col justify-between">
                 <div>
-                    <!-- Header Card -->
                     <div class="flex items-center justify-between border-b border-gray-100 pb-3 mb-4">
                         <h3 class="text-xs font-bold text-[#0f2137] uppercase tracking-wide">Ringkasan Minggu Ini</h3>
                         <span class="text-[10px] font-bold text-[#c28455] bg-[#fff4e8] border border-[#f5e3d3] px-2.5 py-0.5 rounded-full">
@@ -142,7 +136,6 @@
                         </span>
                     </div>
 
-                    <!-- Highlight Penerimaan Minggu Ini -->
                     <div class="bg-gradient-to-br from-[#0f2137] to-[#1a3556] text-white rounded-xl p-4 sm:p-5 shadow-xs">
                         <div class="flex items-center justify-between">
                             <p class="text-[10px] font-bold text-[#e8d5c4] uppercase tracking-wider">Estimasi Penerimaan Minggu Ini</p>
@@ -156,7 +149,6 @@
                         <p class="text-[11px] text-gray-300 mt-1">Akumulasi upah harian, uang makan & lembur</p>
                     </div>
 
-                    <!-- 2 Kotak Statistik: Kehadiran & Lembur -->
                     <div class="grid grid-cols-2 gap-3 mt-4">
                         <div class="bg-[#faf9f7] border border-[#e7e0d8] rounded-xl p-3.5 flex items-center gap-3">
                             <div class="w-9 h-9 rounded-lg bg-[#eef5fc] border border-[#d1e3f8] text-[#4c83b5] flex items-center justify-center shrink-0">
@@ -180,7 +172,6 @@
                     </div>
                 </div>
 
-                <!-- Tombol Aksi Menuju Rekap Mingguan & Slip Gaji -->
                 <a href="{{ route('employee.salary_history') }}"
                    class="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#dce4eb] bg-[#f4f7fa] px-4 py-3 text-xs font-bold text-[#0f2137] transition hover:border-[#b9cad8] hover:bg-[#e8eff5]">
                     <svg class="h-4 w-4 text-[#0f2137]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -192,6 +183,130 @@
                     </svg>
                 </a>
             </div>
+        </div>
+
+        <!-- ================= CARD PESANAN PRODUKSI HARI INI ================= -->
+        <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-[#e7e0d8]">
+            
+            <!-- Header Card -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-gray-100 pb-3 mb-4">
+                <div>
+                    <h3 class="text-xs font-bold text-[#0f2137] uppercase tracking-wide">
+                        Pesanan Produksi Hari Ini
+                    </h3>
+                    <p class="text-xs text-gray-500 mt-0.5">
+                        Jadwal pengambilan: <span class="font-semibold text-[#0f2137]">{{ \Carbon\Carbon::today()->locale('id')->translatedFormat('l, d F Y') }}</span>
+                    </p>
+                </div>
+
+                @if($canViewProductionOrders)
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-xs font-bold text-[#0f2137] bg-[#f4f7fa] border border-[#dce4eb] px-3 py-1 rounded-lg">
+                            Belum Selesai: {{ $activeProductionOrders->count() }} Pesanan ({{ $totalRemainingPcs }} pcs)
+                        </span>
+                        @if($completedProductionOrders->count() > 0)
+                            <span class="text-xs font-bold text-[#3f9b72] bg-[#edf8f2] border border-[#c3ebd5] px-3 py-1 rounded-lg">
+                                Selesai: {{ $completedProductionOrders->count() }} Pesanan
+                            </span>
+                        @endif
+                    </div>
+                @endif
+            </div>
+
+            @if(!$canViewProductionOrders)
+                <!-- Tampilan Terkunci Sebelum Check-In -->
+                <div class="bg-[#faf9f7] border border-[#e7e0d8] rounded-xl p-6 text-center">
+                    <p class="text-sm font-bold text-[#0f2137]">Daftar Pesanan Belum Terbuka</p>
+                    <p class="text-xs text-gray-500 max-w-md mx-auto mt-1 leading-relaxed">
+                        Silakan tekan tombol <span class="font-semibold text-[#0f2137]">Check-In Sekarang</span> terlebih dahulu untuk melihat daftar pesanan yang harus diproduksi hari ini.
+                    </p>
+                </div>
+            @else
+                @if($activeProductionOrders->isEmpty() && $completedProductionOrders->isEmpty())
+                    <div class="bg-[#faf9f7] border border-[#e7e0d8] rounded-xl p-6 text-center">
+                        <p class="text-sm font-bold text-[#0f2137]">Tidak ada jadwal pesanan hari ini</p>
+                        <p class="text-xs text-gray-500 mt-1">Pesanan dengan jadwal pengambilan hari ini akan otomatis tampil di sini.</p>
+                    </div>
+                @else
+
+                    <!-- Rekap Total Per Rasa yang Belum Dibuat -->
+                    @if($variantSummary->isNotEmpty())
+                        <div class="bg-[#faf9f7] border border-[#e7e0d8] rounded-xl p-4 mb-5">
+                            <p class="text-[11px] font-bold text-gray-500 uppercase tracking-wide mb-2.5">
+                                Total yang Masih Harus Dibuat
+                            </p>
+                            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+                                @foreach($variantSummary as $variant)
+                                    <div class="bg-white border border-[#e7e0d8] rounded-lg px-3.5 py-2.5 flex items-center justify-between">
+                                        <span class="text-xs sm:text-sm font-semibold text-[#0f2137]">{{ $variant['name'] }}</span>
+                                        <span class="text-xs sm:text-sm font-bold text-[#0f2137] ml-2">{{ $variant['qty'] }} pcs</span>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
+
+                    <!-- Grid Daftar Pesanan (Compact 3 Kolom) -->
+                    @php
+                        $sortedOrders = $activeProductionOrders->concat($completedProductionOrders);
+                    @endphp
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                        @foreach($sortedOrders as $order)
+                            @php
+                                $statusMap = [
+                                    'pending'   => ['label' => 'Belum Dibuat',  'badge' => 'bg-[#fff4e8] text-[#c28455] border-[#f5e3d3]'],
+                                    'process'   => ['label' => 'Sedang Dibuat', 'badge' => 'bg-[#eef5fc] text-[#4c83b5] border-[#d1e3f8]'],
+                                    'completed' => ['label' => 'Selesai',       'badge' => 'bg-[#edf8f2] text-[#3f9b72] border-[#c3ebd5]'],
+                                ];
+                                $statusInfo = $statusMap[$order->status] ?? ['label' => ucfirst($order->status), 'badge' => 'bg-gray-100 text-gray-600 border-gray-200'];
+                                $isCompleted = $order->status === 'completed';
+                            @endphp
+
+                            <div class="rounded-xl border border-[#e7e0d8] {{ $isCompleted ? 'bg-[#faf9f7]' : 'bg-white' }} p-3 flex flex-col justify-between">
+                                <div>
+                                    <!-- Header Kartu -->
+                                    <div class="flex items-start justify-between gap-2 pb-2 border-b border-gray-100">
+                                        <div>
+                                            <p class="text-sm font-bold text-[#0f2137] leading-tight">{{ $order->customer_name ?? 'Pelanggan' }}</p>
+                                            <p class="text-[11px] text-gray-500 mt-0.5">
+                                                Ambil <span class="font-bold text-[#0f2137]">{{ \Carbon\Carbon::parse($order->pickup_at)->format('H:i') }} WIB</span>
+                                            </p>
+                                        </div>
+                                        <span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-md border {{ $statusInfo['badge'] }}">
+                                            {{ $statusInfo['label'] }}
+                                        </span>
+                                    </div>
+
+                                    <!-- Rincian Varian (Ringkas Tanpa Kotak Ganda) -->
+                                    <ul class="mt-2 divide-y divide-gray-100">
+                                        @foreach($order->details as $detail)
+                                            <li class="flex items-center justify-between py-1.5 text-xs">
+                                                <span class="font-medium text-[#0f2137]">
+                                                    {{ $detail->productVariant->name ?? $detail->productVariant->variant_name ?? 'Varian Mochi' }}
+                                                </span>
+                                                <span class="font-bold text-[#0f2137] ml-2">
+                                                    {{ $detail->quantity }} pcs
+                                                </span>
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                </div>
+
+                                <!-- Catatan (jika ada) -->
+                                @if(!empty($order->notes))
+                                    <div class="mt-2 pt-1.5 border-t border-gray-100 text-[11px] text-gray-600">
+                                        <span class="font-bold text-[#0f2137]">Catatan:</span> {{ $order->notes }}
+                                    </div>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+
+                @endif
+            @endif
+        </div>
+
     </div>
 </div>
 

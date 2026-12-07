@@ -1,14 +1,12 @@
-<!-- resources/views/layouts/app.blade.php -->
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>DW Mochi - Manajemen Operasional</title>
-    <!-- Tailwind CSS CDN -->
+    <link rel="icon" type="image/png" href="{{ asset('images/logo-dw-mochi.png') }}">
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <!-- Alpine.js untuk mengatur modal/popup interaktif -->
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     
     <style>
@@ -32,14 +30,16 @@
                class="fixed inset-y-0 left-0 z-30 w-64 transform bg-[#0f2137] text-white transition-transform duration-300 ease-in-out lg:static lg:translate-x-0 flex flex-col justify-between h-full">
             <div>
                 <!-- Bagian Logo DW Mochi -->
-                <div class="flex items-center justify-between px-6 py-6 border-b border-gray-700/50">
+                <div class="flex items-center justify-between px-6 py-5 border-b border-gray-700/50">
                     <div class="flex items-center gap-3">
-                        <div class="w-8 h-8 bg-white/10 rounded-lg flex items-center justify-center">
-                            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 2a10 10 0 11-10 10 1 1 0 0110-10zm0 0v2m0 16v2m8-10h2M2 12h2m13.95-7.05l-1.41 1.41M5.46 18.54l-1.41 1.41M18.54 18.54l-1.41-1.41M5.46 5.46l1.41 1.41"></path></svg>
+                        <div class="w-10 h-10 bg-white rounded-xl p-1 flex items-center justify-center shrink-0 shadow-xs">
+                            <img src="{{ asset('images/logo-dw-mochi.png') }}"
+                                 alt="Logo DW Mochi"
+                                 class="w-full h-full object-contain">
                         </div>
                         <div>
-                            <h1 class="font-bold text-sm">DW Mochi</h1>
-                            <p class="text-[10px] text-gray-400">Sistem Manajemen</p>
+                            <h1 class="font-bold text-sm leading-tight">DW Mochi</h1>
+                            <p class="text-[11px] text-gray-400">Sistem Manajemen</p>
                         </div>
                     </div>
                     <button type="button" @click.stop="sidebarOpen = false" class="text-gray-400 hover:text-white lg:hidden">
@@ -103,7 +103,6 @@
                         Penggajian
                     </a>
 
-                    {{-- MENU TERPISAH 1: PENGELUARAN --}}
                     <a href="{{ route('owner.expenses.index') }}"
                        @if($isExpenses) @click.prevent="sidebarOpen = false" @else @click="sidebarOpen = false" @endif
                        class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm transition {{ $isExpenses ? 'bg-[#e8d5c4] text-[#0f2137] font-semibold' : 'text-gray-300 hover:bg-white/10' }}">
@@ -111,7 +110,6 @@
                         Pengeluaran
                     </a>
 
-                    {{-- MENU TERPISAH 2: LAPORAN --}}
                     <a href="{{ route('owner.reports.index') }}"
                        @if($isReports) @click.prevent="sidebarOpen = false" @else @click="sidebarOpen = false" @endif
                        class="flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm transition {{ $isReports ? 'bg-[#e8d5c4] text-[#0f2137] font-semibold' : 'text-gray-300 hover:bg-white/10' }}">

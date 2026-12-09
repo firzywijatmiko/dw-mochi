@@ -12,19 +12,16 @@ class ProductVariantController extends Controller
 
     public function __construct(ProductVariantService $variantService)
     {
-        $this->variantService =$variantService;
+        $this->variantService = $variantService;
     }
 
-    /**
-     * Menampilkan daftar semua product variant dengan pagination.
-     */
     public function index(Request $request)
     {
-        $perPage = in_array((int)$request->input('per_page'), [5, 10, 25, 50])
+        $perPage = in_array((int) $request->input('per_page'), [5, 10, 25, 50])
             ? (int) $request->input('per_page')
             : 10;
 
-        $variants = ProductVariant::orderBy('name', 'asc')
+        $variants = ProductVariant::orderBy('id', 'desc') // Produk baru paling atas di halaman 1
             ->paginate($perPage)
             ->withQueryString();
 
@@ -33,17 +30,18 @@ class ProductVariantController extends Controller
 
     public function store(Request $request)
     {
-        $validatedData =$request->validate([
-            'name'      => 'required|string|max:255|unique:product_variants,name',
-            'price'     => 'required|numeric|min:1000',
+        $validatedData = $request->validate([
+            'name'      => 'required|string|max:100|unique:product_variants,name',
+            'price'     => 'required|numeric|min:1000|max:100000000',
             'is_active' => 'required|boolean',
         ], [
             'name.required'      => 'Nama produk wajib diisi.',
-            'name.max'           => 'Nama produk maksimal 255 karakter.',
+            'name.max'           => 'Nama produk maksimal 100 karakter.',
             'name.unique'        => 'Nama produk sudah terdaftar.',
             'price.required'     => 'Harga per pcs wajib diisi.',
             'price.numeric'      => 'Harga harus berupa angka.',
             'price.min'          => 'Harga minimal Rp 1.000.',
+            'price.max'          => 'Harga melebihi batas maksimal.',
             'is_active.required' => 'Status produk wajib dipilih.',
         ]);
 
@@ -53,31 +51,29 @@ class ProductVariantController extends Controller
                          ->with('success', 'Varian produk berhasil ditambahkan.');
     }
 
-    public function update(Request $request, ProductVariant$productVariant)
+    public function update(Request $request, ProductVariant $productVariant)
     {
-        $validatedData =$request->validate([
-            'name'      => 'required|string|max:255|unique:product_variants,name,' . $productVariant->id,
-            'price'     => 'required|numeric|min:1000',
+        $validatedData = $request->validate([
+            'name'      => 'required|string|max:100|unique:product_variants,name,' . $productVariant->id,
+            'price'     => 'required|numeric|min:1000|max:100000000',
             'is_active' => 'required|boolean',
         ], [
             'name.required'      => 'Nama produk wajib diisi.',
-            'name.max'           => 'Nama produk maksimal 255 karakter.',
+            'name.max'           => 'Nama produk maksimal 100 karakter.',
             'name.unique'        => 'Nama produk sudah terdaftar.',
             'price.required'     => 'Harga per pcs wajib diisi.',
             'price.numeric'      => 'Harga harus berupa angka.',
             'price.min'          => 'Harga minimal Rp 1.000.',
+            'price.max'          => 'Harga melebihi batas maksimal.',
             'is_active.required' => 'Status produk wajib dipilih.',
         ]);
 
-        $this->variantService->updateVariant($productVariant,$validatedData);
+        $this->variantService->updateVariant($productVariant, $validatedData);
 
         return redirect()->route('owner.product_variants.index')
                          ->with('success', 'Varian produk berhasil diperbarui.');
     }
 
-    /**
-     * Menghapus product variant.
-     */
     public function destroy(ProductVariant $productVariant)
     {
         if (\App\Models\OrderDetail::where('product_variant_id', $productVariant->id)->exists()) {

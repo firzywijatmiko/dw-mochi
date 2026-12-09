@@ -21,14 +21,13 @@ class PayrollController extends Controller
     {
         $this->recordService->syncFromAttendances();
 
-            $retentionLimit = Carbon::now()->subYear()->toDateString();
+        $retentionLimit = Carbon::now()->subYear()->toDateString();
 
-            $query = Payroll::with('employee')
-                ->where('period_start', '>=', $retentionLimit)
-                ->orderByDesc('period_start')
-                ->orderBy('employees_id');
+        $query = Payroll::with('employee')
+            ->where('period_start', '>=', $retentionLimit)
+            ->orderByDesc('period_start')
+            ->orderByDesc('id'); // Data penggajian baru paling atas di halaman 1
 
-        // Filter bulan (format Y-m)
         $month = $request->input('month');
         $selectedEmployee = $request->input('employee_id');
 
@@ -48,13 +47,11 @@ class PayrollController extends Controller
 
         $payrolls = $query->paginate($perPage)->withQueryString();
 
-        // Hitung selisih presensi untuk item yang tampil
         $payrolls->getCollection()->each(function ($p) {
             $p->current_total = $this->recordService->currentTotal($p);
             $p->difference    = round($p->current_total - $p->total_pay, 2);
         });
 
-        // Untuk opsi dropdown filter bulan (ambil dari seluruh data unik)
         $allPayrolls = Payroll::where('period_start', '>=', $retentionLimit)
             ->orderByDesc('period_start')->get();
         $monthOptions = $allPayrolls->map(function ($p) {
@@ -75,7 +72,6 @@ class PayrollController extends Controller
     {
         $request->validate(['status' => 'required|in:Belum Dibayar,Dibayar']);
 
-        // Kunci permanen: gaji yang sudah dibayar tidak bisa dikembalikan
         if ($payroll->status === 'Dibayar') {
             return back()->withErrors([
                 'status' => 'Gaji yang sudah dibayar terkunci dan tidak dapat dikembalikan ke Belum Dibayar.',

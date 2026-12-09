@@ -23,7 +23,7 @@ class EmployeeController extends Controller
             : 10;
 
         $employees = Employee::with('user')
-            ->orderBy('name', 'asc')
+            ->orderBy('id', 'desc') // Karyawan baru paling atas di halaman 1
             ->paginate($perPage)
             ->withQueryString();
 
@@ -33,28 +33,31 @@ class EmployeeController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'name'             => 'required|string|max:255',
-            'username'         => 'required|string|max:255|unique:users,username',
-            'phone'            => ['required', 'string', 'regex:/^08[0-9]{8,11}$/', 'unique:users,phone'],
-            'password'         => 'required|string|min:6',
-            'base_daily_wage'  => 'required|numeric|min:0',
-            'overtime_rate_1x' => 'nullable|numeric|min:0',
-            'overtime_rate_2x' => 'nullable|numeric|min:0',
+            'name'             => 'required|string|max:100',
+            'username'         => 'required|string|min:4|max:50|unique:users,username',
+            'phone'            => ['required', 'string', 'regex:/^08[0-9]{9,11}$/', 'unique:users,phone'],
+            'password'         => 'required|string|min:6|max:100',
+            'base_daily_wage'  => 'required|numeric|min:0|max:100000000',
+            'overtime_rate_1x' => 'nullable|numeric|min:0|max:100000000',
+            'overtime_rate_2x' => 'nullable|numeric|min:0|max:100000000',
             'status'           => 'required|in:Aktif,Nonaktif',
         ], [
             'name.required'            => 'Nama karyawan wajib diisi.',
-            'name.max'                 => 'Nama karyawan maksimal 255 karakter.',
+            'name.max'                 => 'Nama karyawan maksimal 100 karakter.',
             'username.required'        => 'Username login wajib diisi.',
-            'username.max'             => 'Username login maksimal 255 karakter.',
+            'username.min'             => 'Username login minimal 4 karakter.',
+            'username.max'             => 'Username login maksimal 50 karakter.',
             'username.unique'          => 'Username login sudah digunakan.',
             'phone.required'           => 'Nomor HP wajib diisi.',
-            'phone.regex'              => 'Nomor HP harus diawali dengan 08 dan terdiri dari 10-13 angka.',
+            'phone.regex'              => 'Nomor HP harus diawali dengan 08 dan terdiri dari 11-13 angka.',
             'phone.unique'             => 'Nomor HP sudah terdaftar.',
             'password.required'        => 'Password wajib diisi.',
             'password.min'             => 'Password minimal 6 karakter.',
+            'password.max'             => 'Password maksimal 100 karakter.',
             'base_daily_wage.required' => 'Gaji harian wajib diisi.',
             'base_daily_wage.numeric'  => 'Gaji harian harus berupa angka.',
             'base_daily_wage.min'      => 'Gaji harian tidak boleh kurang dari 0.',
+            'base_daily_wage.max'      => 'Gaji harian melebihi batas maksimal.',
             'overtime_rate_1x.numeric' => 'Tarif lembur 1x harus berupa angka.',
             'overtime_rate_2x.numeric' => 'Tarif lembur 2x harus berupa angka.',
             'status.required'          => 'Status pekerja wajib dipilih.',
@@ -68,27 +71,30 @@ class EmployeeController extends Controller
     public function update(Request $request, Employee $employee)
     {
         $validated = $request->validate([
-            'name'             => 'required|string|max:255',
-            'username'         => 'required|string|max:255|unique:users,username,' . $employee->users_id,
-            'password'         => 'nullable|string|min:6',
-            'phone'            => ['required', 'string', 'regex:/^08[0-9]{8,11}$/', 'unique:users,phone,' . $employee->users_id],
-            'base_daily_wage'  => 'required|numeric|min:0',
-            'overtime_rate_1x' => 'nullable|numeric|min:0',
-            'overtime_rate_2x' => 'nullable|numeric|min:0',
+            'name'             => 'required|string|max:100',
+            'username'         => 'required|string|min:4|max:50|unique:users,username,' . $employee->users_id,
+            'password'         => 'nullable|string|min:6|max:100',
+            'phone'            => ['required', 'string', 'regex:/^08[0-9]{9,11}$/', 'unique:users,phone,' . $employee->users_id],
+            'base_daily_wage'  => 'required|numeric|min:0|max:100000000',
+            'overtime_rate_1x' => 'nullable|numeric|min:0|max:100000000',
+            'overtime_rate_2x' => 'nullable|numeric|min:0|max:100000000',
             'status'           => 'required|in:Aktif,Nonaktif',
         ], [
             'name.required'            => 'Nama karyawan wajib diisi.',
-            'name.max'                 => 'Nama karyawan maksimal 255 karakter.',
+            'name.max'                 => 'Nama karyawan maksimal 100 karakter.',
             'username.required'        => 'Username login wajib diisi.',
-            'username.max'             => 'Username login maksimal 255 karakter.',
+            'username.min'             => 'Username login minimal 4 karakter.',
+            'username.max'             => 'Username login maksimal 50 karakter.',
             'username.unique'          => 'Username login sudah digunakan.',
             'phone.required'           => 'Nomor HP wajib diisi.',
-            'phone.regex'              => 'Nomor HP harus diawali dengan 08 dan terdiri dari 10-13 angka.',
+            'phone.regex'              => 'Nomor HP harus diawali dengan 08 dan terdiri dari 11-13 angka.',
             'phone.unique'             => 'Nomor HP sudah terdaftar.',
             'password.min'             => 'Password minimal 6 karakter.',
+            'password.max'             => 'Password maksimal 100 karakter.',
             'base_daily_wage.required' => 'Gaji harian wajib diisi.',
             'base_daily_wage.numeric'  => 'Gaji harian harus berupa angka.',
             'base_daily_wage.min'      => 'Gaji harian tidak boleh kurang dari 0.',
+            'base_daily_wage.max'      => 'Gaji harian melebihi batas maksimal.',
             'overtime_rate_1x.numeric' => 'Tarif lembur 1x harus berupa angka.',
             'overtime_rate_2x.numeric' => 'Tarif lembur 2x harus berupa angka.',
             'status.required'          => 'Status pekerja wajib dipilih.',

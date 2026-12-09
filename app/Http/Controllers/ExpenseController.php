@@ -15,7 +15,7 @@ class ExpenseController extends Controller
         $startDate = $request->input('start_date', Carbon::now()->startOfMonth()->toDateString());
         $endDate   = $request->input('end_date', Carbon::now()->endOfMonth()->toDateString());
         $search    = $request->input('search');
-        $type      = $request->input('type'); // 'material', 'payroll', atau null (semua)
+        $type      = $request->input('type');
 
         // 1. Pengeluaran Bahan Baku / Operasional
         $materialQuery = DB::table('raw_material_expenses')
@@ -26,11 +26,11 @@ class ExpenseController extends Controller
                         ->orWhere('notes', 'like', "%{$search}%");
                 });
             })
-            ->select('id', 'item_name', 'amount', 'expense_date', 'notes', DB::raw("'material' as type"));
+            ->select('id', 'item_name', 'amount', 'expense_date', 'notes', 'created_at', DB::raw("'material' as type"));
 
         $materialExpenses = ($type === 'payroll') ? collect() : $materialQuery->get();
 
-        // 2. Pengeluaran Gaji Karyawan (Otomatis dari Payroll yang sudah Dibayar)
+        // 2. Pengeluaran Gaji Karyawan
         $payrollQuery = DB::table('payrolls')
             ->join('employees', 'payrolls.employees_id', '=', 'employees.id')
             ->where('payrolls.status', 'Dibayar')
@@ -44,12 +44,12 @@ class ExpenseController extends Controller
                 'payrolls.total_pay as amount',
                 DB::raw("DATE(payrolls.paid_at) as expense_date"),
                 DB::raw("CONCAT('Periode ', payrolls.period_start, ' s/d ', payrolls.period_end) as notes"),
+                'payrolls.paid_at as created_at',
                 DB::raw("'payroll' as type")
             );
 
         $payrollExpenses = ($type === 'material') ? collect() : $payrollQuery->get();
 
-        // Hitung ringkasan total periode (tanpa terpengaruh filter jenis/search agar kartu ringkasan akurat)
         $totalMaterial = (float) DB::table('raw_material_expenses')
             ->whereBetween('expense_date', [$startDate, $endDate])
             ->sum('amount');
@@ -61,10 +61,12 @@ class ExpenseController extends Controller
 
         $totalExpense = $totalMaterial + $totalPayroll;
 
-        // Gabung dan urutkan dari tanggal terbaru
-        $mergedExpenses = $materialExpenses->merge($payrollExpenses)->sortByDesc('expense_date')->values();
+        // Urutkan tanggal terbaru, lalu waktu input (created_at) dan ID terbaru di paling atas
+        $mergedExpenses = $materialExpenses
+            ->merge($payrollExpenses)
+            ->sortByDesc(fn ($item) => [$item->expense_date, (string) ($item->created_at ?? ''), $item->id])
+            ->values();
 
-        // Pagination: jumlah per halaman mengikuti ?per_page (hanya 5, 10, 25, 50)
         $perPage = in_array((int) $request->input('per_page'), [5, 10, 25, 50])
             ? (int) $request->input('per_page')
             : 10;
@@ -101,15 +103,18 @@ class ExpenseController extends Controller
         $request->merge(['amount' => $cleanAmount]);
 
         $validated = $request->validate([
-            'item_name'    => 'required|string|max:255',
+            'item_name'    => 'required|string|max:150',
             'amount'       => 'required|integer|min:1|max:100000000',
             'expense_date' => 'required|date',
-            'notes'        => 'nullable|string',
+            'notes'        => 'nullable|string|max:500',
         ], [
-            'amount.required' => 'Nominal wajib diisi.',
-            'amount.integer'  => 'Nominal harus berupa bilangan bulat.',
-            'amount.min'      => 'Nominal minimal Rp 1.',
-            'amount.max'      => 'Nominal maksimal Rp 100.000.000.',
+            'item_name.required' => 'Nama item wajib diisi.',
+            'item_name.max'      => 'Nama item maksimal 150 karakter.',
+            'amount.required'    => 'Nominal wajib diisi.',
+            'amount.integer'     => 'Nominal harus berupa bilangan bulat.',
+            'amount.min'         => 'Nominal minimal Rp 1.',
+            'amount.max'         => 'Nominal maksimal Rp 100.000.000.',
+            'notes.max'          => 'Keterangan maksimal 500 karakter.',
         ]);
 
         DB::table('raw_material_expenses')->insert([
@@ -117,7 +122,7 @@ class ExpenseController extends Controller
             'item_name'    => $validated['item_name'],
             'amount'       => $validated['amount'],
             'expense_date' => $validated['expense_date'],
-            'notes'        => $request->notes ?? null,
+            'notes'        => $validated['notes'] ?? null,
             'created_at'   => now(),
             'updated_at'   => now(),
         ]);
@@ -131,22 +136,25 @@ class ExpenseController extends Controller
         $request->merge(['amount' => $cleanAmount]);
 
         $validated = $request->validate([
-            'item_name'    => 'required|string|max:255',
+            'item_name'    => 'required|string|max:150',
             'amount'       => 'required|integer|min:1|max:100000000',
             'expense_date' => 'required|date',
-            'notes'        => 'nullable|string',
+            'notes'        => 'nullable|string|max:500',
         ], [
-            'amount.required' => 'Nominal wajib diisi.',
-            'amount.integer'  => 'Nominal harus berupa bilangan bulat.',
-            'amount.min'      => 'Nominal minimal Rp 1.',
-            'amount.max'      => 'Nominal maksimal Rp 100.000.000.',
+            'item_name.required' => 'Nama item wajib diisi.',
+            'item_name.max'      => 'Nama item maksimal 150 karakter.',
+            'amount.required'    => 'Nominal wajib diisi.',
+            'amount.integer'     => 'Nominal harus berupa bilangan bulat.',
+            'amount.min'         => 'Nominal minimal Rp 1.',
+            'amount.max'         => 'Nominal maksimal Rp 100.000.000.',
+            'notes.max'          => 'Keterangan maksimal 500 karakter.',
         ]);
 
         DB::table('raw_material_expenses')->where('id', $id)->update([
             'item_name'    => $validated['item_name'],
             'amount'       => $validated['amount'],
             'expense_date' => $validated['expense_date'],
-            'notes'        => $request->notes ?? null,
+            'notes'        => $validated['notes'] ?? null,
             'updated_at'   => now(),
         ]);
 

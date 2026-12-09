@@ -76,6 +76,7 @@
                     </div>
                     <input type="text" 
                            x-model.debounce.150ms="searchQuery"
+                           maxlength="100"
                            @keydown.enter.prevent
                            placeholder="Cari item atau catatan..." 
                            class="w-full rounded-md border border-gray-200 pl-8 pr-7 py-1.5 text-xs text-gray-700 placeholder-gray-400 focus:border-[#0f2137] focus:outline-none">
@@ -262,16 +263,16 @@
             <form action="{{ route('owner.expenses.store') }}" method="POST" class="space-y-3">
                 @csrf
                 <label class="block text-[11px] font-semibold text-gray-600">Nama Item / Keperluan *
-                    <input type="text" name="item_name" required placeholder="cth: Bahan baku tepung ketan" class="mt-1 w-full border border-gray-200 rounded-md px-3 py-2 text-xs">
+                    <input type="text" name="item_name" required maxlength="150" placeholder="cth: Bahan baku tepung ketan" class="mt-1 w-full border border-gray-200 rounded-md px-3 py-2 text-xs">
                 </label>
                 <label class="block text-[11px] font-semibold text-gray-600">Nominal (Rp) *
-                    <input type="text" name="amount" x-data="{ val: '' }" x-model="val" @input="val = formatRupiah(val)" required placeholder="0" class="mt-1 w-full border border-gray-200 rounded-md px-3 py-2 text-xs">
+                    <input type="text" name="amount" x-data="{ val: '' }" x-model="val" maxlength="11" @input="val = formatRupiah(val)" required placeholder="0" class="mt-1 w-full border border-gray-200 rounded-md px-3 py-2 text-xs">
                 </label>
                 <label class="block text-[11px] font-semibold text-gray-600">Tanggal *
                     <input type="date" name="expense_date" value="{{ date('Y-m-d') }}" required class="mt-1 w-full border border-gray-200 rounded-md px-3 py-2 text-xs">
                 </label>
                 <label class="block text-[11px] font-semibold text-gray-600">Keterangan
-                    <input type="text" name="notes" placeholder="Opsional" class="mt-1 w-full border border-gray-200 rounded-md px-3 py-2 text-xs">
+                    <input type="text" name="notes" maxlength="500" placeholder="Opsional" class="mt-1 w-full border border-gray-200 rounded-md px-3 py-2 text-xs">
                 </label>
                 <div class="flex gap-2 pt-2">
                     <button type="submit" class="flex-1 bg-[#0f2137] text-white px-4 py-2 rounded-md text-xs font-medium hover:bg-[#183252] transition">Simpan</button>
@@ -293,16 +294,16 @@
             <form :action="'{{ url('/owner/pengeluaran') }}/' + editId" method="POST" class="space-y-3">
                 @csrf @method('PUT')
                 <label class="block text-[11px] font-semibold text-gray-600">Nama Item / Keperluan *
-                    <input type="text" name="item_name" x-model="editItemName" required class="mt-1 w-full border border-gray-200 rounded-md px-3 py-2 text-xs">
+                    <input type="text" name="item_name" x-model="editItemName" required maxlength="150" class="mt-1 w-full border border-gray-200 rounded-md px-3 py-2 text-xs">
                 </label>
                 <label class="block text-[11px] font-semibold text-gray-600">Nominal (Rp) *
-                    <input type="text" name="amount" x-model="editAmount" @input="editAmount = formatRupiah(editAmount)" required class="mt-1 w-full border border-gray-200 rounded-md px-3 py-2 text-xs">
+                    <input type="text" name="amount" x-model="editAmount" maxlength="11" @input="editAmount = formatRupiah(editAmount)" required class="mt-1 w-full border border-gray-200 rounded-md px-3 py-2 text-xs">
                 </label>
                 <label class="block text-[11px] font-semibold text-gray-600">Tanggal *
                     <input type="date" name="expense_date" x-model="editDate" required class="mt-1 w-full border border-gray-200 rounded-md px-3 py-2 text-xs">
                 </label>
                 <label class="block text-[11px] font-semibold text-gray-600">Keterangan
-                    <input type="text" name="notes" x-model="editNotes" placeholder="Opsional" class="mt-1 w-full border border-gray-200 rounded-md px-3 py-2 text-xs">
+                    <input type="text" name="notes" x-model="editNotes" maxlength="500" placeholder="Opsional" class="mt-1 w-full border border-gray-200 rounded-md px-3 py-2 text-xs">
                 </label>
                 <div class="flex gap-2 pt-2">
                     <button type="submit" class="flex-1 bg-[#0f2137] text-white px-4 py-2 rounded-md text-xs font-medium hover:bg-[#183252] transition">Simpan Perubahan</button>

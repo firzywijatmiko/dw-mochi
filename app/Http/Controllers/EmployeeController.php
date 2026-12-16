@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Employee;
 use App\Models\User;
 use App\Services\EmployeeService;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 
 class EmployeeController extends Controller
@@ -107,8 +108,25 @@ class EmployeeController extends Controller
 
     public function destroy(Employee $employee)
     {
-        $employee->user()->delete();
+        try {
+            if ($employee->user) {
+                $employee->user()->delete();
+            } else {
+                $employee->delete();
+            }
 
-        return redirect()->route('owner.employees.index')->with('success', 'Data Karyawan Berhasil Dihapus');
+            return redirect()->route('owner.employees.index')
+                ->with('success', 'Data karyawan berhasil dihapus.');
+        } catch (QueryException $e) {
+            // Kode SQLSTATE 23000 / MySQL 1451 menandakan data masih dipakai di tabel lain (payroll, payslip, absensi, dll.)
+            if ($e->getCode() === '23000' || ($e->errorInfo[1] ?? null) === 1451) {
+                return redirect()->route('owner.employees.index')
+                    ->withErrors([
+                        'employee' => 'Karyawan "' . $employee->name . '" tidak bisa dihapus karena masih memiliki riwayat data (penggajian/slip gaji/transaksi) di sistem. Silakan ubah statusnya menjadi Nonaktif.'
+                    ]);
+            }
+
+            throw $e;
+        }
     }
 }

@@ -28,7 +28,6 @@ class AttendanceController extends Controller
             'longitude' => 'required|numeric'
         ]);
 
-        // Hitung Jarak Perangkat Karyawan dengan Titik Produksi[cite: 18]
         if (!$this->locationService->isWithinRadius($request->latitude, $request->longitude)) {
             return response()->json(['error' => 'Anda Berada Diluar Area Produksi'], 403);
         }
@@ -36,7 +35,6 @@ class AttendanceController extends Controller
         $employeeId = Auth::user()->employee->id;
         $today = Carbon::today()->toDateString();
 
-        // Mencegah Check In ganda pada hari yang sama
         $attendance = Attendance::firstOrCreate(
             ['employees_id' => $employeeId, 'date' => $today],
             [
@@ -56,7 +54,6 @@ class AttendanceController extends Controller
             'longitude' => 'required|numeric'
         ]);
 
-        // Validasi Radius[cite: 18]
         if (!$this->locationService->isWithinRadius($request->latitude, $request->longitude)) {
             return response()->json(['error' => 'Anda Berada Diluar Area Produksi'], 403);
         }
@@ -70,14 +67,12 @@ class AttendanceController extends Controller
             return response()->json(['error' => 'Anda belum Check In atau sudah Check Out hari ini'], 400);
         }
 
-        // Update waktu pulang
         $attendance->update([
             'check_out_at' => Carbon::now(),
             'check_out_lat' => $request->latitude,
             'check_out_lng' => $request->longitude,
         ]);
 
-        // Kalkulasi Total Gaji dan Simpan ke Database[cite: 18]
         $this->salaryService->calculateDailySalary($attendance);
 
         return response()->json(['success' => 'Check Out Berhasil. Gaji hari ini telah dikalkulasi.']);
@@ -142,14 +137,10 @@ class AttendanceController extends Controller
         return back()->with('success', 'Izin ditolak dan otomatis dihitung sebagai Alpa/Tanpa Keterangan.');
     }
 
-    /**
-     * ACTIVITY DIAGRAM: LIHAT RIWAYAT DAN TOTAL GAJI (KARYAWAN)[cite: 23]
-     */
     public function salaryHistory()
     {
         $employee = Auth::user()->employee;
 
-        // 1. Data khusus minggu berjalan (Senin - Sabtu) untuk Banner Navy di atas
         $currentWeekStart = Carbon::now()->startOfWeek(Carbon::MONDAY)->toDateString();
         $currentWeekEnd   = Carbon::now()->startOfWeek(Carbon::MONDAY)->addDays(5)->toDateString();
 
@@ -168,10 +159,10 @@ class AttendanceController extends Controller
             'total_lembur'    => $currentWeekAttendances->sum(fn ($att) => ($att->overtime_1x ?? 0) + ($att->overtime_2x ?? 0)),
         ];
 
-        // 2. Rekap per minggu (1 tahun terakhir) + sinkronisasi dengan Slip Gaji
         $attendancesList = Attendance::where('employees_id', $employee->id)
             ->where('date', '>=', Carbon::now()->subYear()->toDateString())
             ->orderBy('date', 'desc')
+            ->orderBy('id', 'desc')
             ->get();
 
         $payslips = \App\Models\Payslip::where('employees_id', $employee->id)
@@ -215,9 +206,6 @@ class AttendanceController extends Controller
         return view('employee.salary_history', compact('salaryData', 'weeklyPeriods'));
     }
 
-        /**
-     * ACTIVITY DIAGRAM: REKAP PRESENSI & GAJI (OWNER)[cite: 24]
-     */
     public function recap(Request $request)
     {
         $retentionLimit = Carbon::now()->subYear()->toDateString();
@@ -248,7 +236,6 @@ class AttendanceController extends Controller
             $attendancesQuery->where('employees_id', $request->employee_id);
         }
 
-        // Ambil seluruh koleksi hasil filter untuk menghitung summary (mendukung accessor model)
         $allFilteredAttendances = (clone $attendancesQuery)->get();
 
         $summary = [
@@ -260,7 +247,7 @@ class AttendanceController extends Controller
 
         $attendances = $attendancesQuery
             ->orderBy('date', 'desc')
-            ->orderBy('check_in_at')
+            ->orderBy('id', 'desc') // Data terbaru di paling atas
             ->paginate($perPage)
             ->withQueryString();
 

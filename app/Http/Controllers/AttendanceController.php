@@ -229,6 +229,17 @@ class AttendanceController extends Controller
             ? Carbon::parse($request->end_date)->endOfDay()
             : $startDate->copy()->endOfDay();
 
+        $employees = Employee::orderBy('name')->get();
+
+        // Filter karyawan aktif menggunakan kolom `status` pada tabel `employees`
+        $targetEmployeesQuery = Employee::whereNotIn('status', ['nonaktif', 'Nonaktif', 'inactive', 'Inactive'])
+            ->orderBy('name');
+
+        if ($request->filled('employee_id')) {
+            $targetEmployeesQuery->where('id', $request->employee_id);
+        }
+        $targetEmployees = $targetEmployeesQuery->get();
+
         $attendancesQuery = Attendance::with('employee')
             ->whereBetween('date', [$startDate->toDateString(), $endDate->toDateString()]);
 
@@ -236,22 +247,80 @@ class AttendanceController extends Controller
             $attendancesQuery->where('employees_id', $request->employee_id);
         }
 
-        $allFilteredAttendances = (clone $attendancesQuery)->get();
+        $allFilteredAttendances = $attendancesQuery
+            ->orderBy('date', 'desc')
+            ->orderBy('id', 'desc')
+            ->get();
+
+        // Kumpulkan kombinasi "employee_id|YYYY-MM-DD" yang sudah memiliki catatan di tabel attendances
+        $recordedKeys = $allFilteredAttendances->mapWithKeys(function ($att) {
+            return [$att->employees_id . '|' . $att->date->toDateString() => true];
+        });
+
+        // Alpa tanpa catatan absensi hanya dihitung untuk hari yang SUDAH LEWAT (maksimal kemarin)
+        $effectiveEndDate = $endDate->copy()->min(Carbon::yesterday()->endOfDay());
+        $virtualAlpaRecords = collect();
+
+        if ($startDate->lte($effectiveEndDate)) {
+            $cursor = $startDate->copy()->startOfDay();
+            while ($cursor->lte($effectiveEndDate)) {
+                // Lewati hari Minggu
+                if ($cursor->isSunday()) {
+                    $cursor->addDay();
+                    continue;
+                }
+
+                $dateStr = $cursor->toDateString();
+
+                foreach ($targetEmployees as $emp) {
+                    // Jangan tandai alpa sebelum tanggal karyawan tersebut dibuat/bergabung
+                    if ($emp->created_at && $cursor->lt($emp->created_at->copy()->startOfDay())) {
+                        continue;
+                    }
+
+                    if (!$recordedKeys->has($emp->id . '|' . $dateStr)) {
+                        $virtualAtt = new Attendance([
+                            'employees_id'      => $emp->id,
+                            'date'              => $dateStr,
+                            'attendance_status' => 'alpa',
+                            'daily_wage'        => 0,
+                            'worked_hours'      => 0,
+                            'overtime_1x'       => 0,
+                            'overtime_2x'       => 0,
+                        ]);
+                        $virtualAtt->setRelation('employee', $emp);
+                        $virtualAlpaRecords->push($virtualAtt);
+                    }
+                }
+
+                $cursor->addDay();
+            }
+        }
+
+        // Gabungkan data aktual + alpa tanpa catatan, urutkan tanggal terbaru di atas
+        $combinedAttendances = $allFilteredAttendances
+            ->concat($virtualAlpaRecords)
+            ->sortByDesc(fn ($att) => $att->date->toDateString() . '-' . str_pad((string) ($att->id ?? 0), 10, '0', STR_PAD_LEFT))
+            ->values();
 
         $summary = [
-            'present'    => $allFilteredAttendances->where('attendance_status', 'hadir')->whereNotNull('check_in_at')->count(),
-            'sick_leave' => $allFilteredAttendances->where('attendance_status', 'izin_sakit')->count(),
-            'absent'     => $allFilteredAttendances->where('attendance_status', 'alpa')->count(),
-            'outside'    => $allFilteredAttendances->where('location_status', 'Luar Radius')->count(),
+            'present'    => $combinedAttendances->where('attendance_status', 'hadir')->whereNotNull('check_in_at')->count(),
+            'sick_leave' => $combinedAttendances->where('attendance_status', 'izin_sakit')->count(),
+            'absent'     => $combinedAttendances->where('attendance_status', 'alpa')->count(),
+            'outside'    => $combinedAttendances->where('location_status', 'Luar Radius')->count(),
         ];
 
-        $attendances = $attendancesQuery
-            ->orderBy('date', 'desc')
-            ->orderBy('id', 'desc') // Data terbaru di paling atas
-            ->paginate($perPage)
-            ->withQueryString();
-
-        $employees = Employee::orderBy('name')->get();
+        $currentPage = \Illuminate\Pagination\Paginator::resolveCurrentPage();
+        $attendances = new \Illuminate\Pagination\LengthAwarePaginator(
+            $combinedAttendances->forPage($currentPage, $perPage)->values(),
+            $combinedAttendances->count(),
+            $perPage,
+            $currentPage,
+            [
+                'path'  => $request->url(),
+                'query' => $request->query(),
+            ]
+        );
 
         return view('owner.attendances.recap', compact(
             'startDate',

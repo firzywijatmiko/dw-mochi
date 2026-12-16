@@ -175,7 +175,7 @@
                                         </span>
                                     @else
                                         <span class="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[9px] font-medium bg-orange-50 text-orange-700 border border-orange-200 whitespace-nowrap">
-- Belum dicetak
+                                            - Belum dicetak
                                         </span>
                                     @endif
                                 @endif
@@ -387,10 +387,20 @@
                                     </select>
                                 </div>
                                 <div class="w-24">
-                                    <input :name="'variants[' + index + '][quantity]'" type="number" min="1" max="10000" x-model="item.quantity" required
+                                    {{-- Menggunakan type="text" + inputmode="numeric" agar tanda '-', '+', 'e', dan '0' tunggal langsung ditolak total saat diketik/paste --}}
+                                    <input :name="'variants[' + index + '][quantity]'" 
+                                           type="text" 
+                                           inputmode="numeric"
+                                           pattern="^[1-9][0-9]{0,4}$"
+                                           maxlength="5"
+                                           x-model="item.quantity" 
+                                           required
+                                           @keydown="blockInvalidQtyKey($event, item.quantity)"
+                                           @input="sanitizeQuantity($event, index); $el.setCustomValidity('')"
+                                           @paste.prevent="handleQtyPaste($event, index)"
                                            oninvalid="this.setCustomValidity(this.validity.valueMissing ? 'Jumlah wajib diisi.' : 'Jumlah harus antara 1 sampai 10.000 pcs.')"
-                                           oninput="this.setCustomValidity('')"
-                                           class="w-full rounded-md border border-gray-200 bg-white px-3 py-2 text-xs" placeholder="Qty">
+                                           class="w-full rounded-md border border-gray-200 bg-white px-3 py-2 text-xs" 
+                                           placeholder="Qty">
                                 </div>
                                 <input type="hidden" :name="'variants[' + index + '][price]'" :value="item.price">
                                 <div>
@@ -577,6 +587,54 @@ function orderManager() {
         matchesSearch(text) {
             if (!this.searchQuery || !this.searchQuery.trim()) return true;
             return text.includes(this.searchQuery.toLowerCase().trim());
+        },
+
+        blockInvalidQtyKey(event, currentVal) {
+            // Izinkan tombol navigasi, hapus, tab, dan shortcut Ctrl/Cmd (Ctrl+A, Ctrl+C, dll.)
+            const allowedControlKeys = ['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'Tab', 'Home', 'End'];
+            if (allowedControlKeys.includes(event.key) || event.ctrlKey || event.metaKey) {
+                return;
+            }
+
+            // Tolak semua karakter selain angka 0-9 (termasuk '-', '+', '.', ',', 'e', spasi, dll.)
+            if (!/^[0-9]$/.test(event.key)) {
+                event.preventDefault();
+                return;
+            }
+
+            // Tolak angka '0' jika diketik saat kolom kosong atau saat semua teks diseleksi
+            const valStr = String(currentVal ?? '');
+            const inputEl = event.target;
+            const isAllSelected = inputEl && inputEl.selectionStart === 0 && inputEl.selectionEnd === valStr.length;
+            if (event.key === '0' && (valStr === '' || isAllSelected || inputEl.selectionStart === 0)) {
+                event.preventDefault();
+            }
+        },
+
+        sanitizeQuantity(event, index) {
+            // Hapus semua karakter non-angka dan buang semua angka 0 di awal
+            let clean = String(event.target.value || '').replace(/[^0-9]/g, '').replace(/^0+/, '');
+            if (clean !== '' && parseInt(clean, 10) > 10000) {
+                clean = '10000';
+            }
+            event.target.value = clean;
+            this.form.variants[index].quantity = clean;
+        },
+
+        handleQtyPaste(event, index) {
+            const pasted = (event.clipboardData || window.clipboardData).getData('text');
+            // Hanya ambil digit jika teks yang di-paste murni angka positif tanpa tanda minus
+            if (/^-/.test(pasted.trim())) {
+                return;
+            }
+            let clean = pasted.replace(/[^0-9]/g, '').replace(/^0+/, '');
+            if (clean !== '' && parseInt(clean, 10) > 10000) {
+                clean = '10000';
+            }
+            if (clean !== '') {
+                event.target.value = clean;
+                this.form.variants[index].quantity = clean;
+            }
         },
 
         async submitWaForm(event) {

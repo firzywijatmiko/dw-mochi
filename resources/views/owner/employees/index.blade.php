@@ -49,12 +49,16 @@
                         </td>
                         <td class="px-4 py-3 font-semibold">Rp {{ number_format($emp->base_daily_wage, 0, ',', '.') }}</td>
                         <td class="px-4 py-3">
-                            <div class="flex gap-2">
-                                <button @click="openEditModal({{ $emp }})" class="inline-flex items-center gap-1 rounded-full border border-gray-200 bg-white px-3 py-1 text-[10px] font-semibold text-gray-600 hover:bg-gray-50">
-                                    <span>✎</span> Ubah
+                            <div class="flex items-center justify-start gap-1.5 whitespace-nowrap">
+                                <button @click="openEditModal({{ $emp }})" 
+                                        class="inline-flex items-center gap-1 rounded-md border border-gray-200 bg-white px-2.5 py-1 text-[11px] font-medium text-gray-700 hover:bg-gray-50 transition">
+                                    <svg class="h-3 w-3 text-gray-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+                                    Ubah
                                 </button>
-                                <button @click="openDeleteModal({{ $emp->id }}, '{{ addslashes($emp->name) }}')" class="inline-flex items-center gap-1 rounded-full bg-red-50 px-3 py-1 text-[10px] font-semibold text-red-500 hover:bg-red-100">
-                                    <span>🗑</span> Hapus
+                                <button @click="openDeleteModal({{ $emp->id }}, '{{ addslashes($emp->name) }}')" 
+                                        class="inline-flex items-center gap-1 rounded-md border border-red-200 bg-white px-2.5 py-1 text-[11px] font-medium text-red-600 hover:bg-red-50 transition">
+                                    <svg class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                    Hapus
                                 </button>
                             </div>
                         </td>
@@ -177,26 +181,26 @@
                 <h4 class="text-[10px] font-bold text-gray-400 uppercase border-b border-gray-100 pb-1 mb-2">Informasi Akun</h4>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <label class="text-[10px] font-semibold text-gray-600">NAMA KARYAWAN *
-                        <input type="text" name="name" x-model="formData.name" required
+                        <input type="text" name="name" x-model="formData.name" required maxlength="100"
                                oninvalid="this.setCustomValidity('Nama karyawan wajib diisi.')"
                                oninput="this.setCustomValidity('')"
                                class="mt-1 w-full rounded-md border border-gray-200 px-3 py-2 text-xs" placeholder="Nama lengkap">
                     </label>
                     <label class="text-[10px] font-semibold text-gray-600">NO. HP *
                         <input type="text" name="phone" x-model="formData.phone" required
-                               maxlength="13" pattern="^08[0-9]{8,11}$"
-                               oninvalid="this.setCustomValidity(this.validity.valueMissing ? 'Nomor HP wajib diisi.' : 'Nomor HP harus diawali dengan 08 dan terdiri dari 10-13 angka.')"
+                               maxlength="13" pattern="^08[0-9]{9,11}$"
+                               oninvalid="this.setCustomValidity(this.validity.valueMissing ? 'Nomor HP wajib diisi.' : 'Nomor HP harus diawali dengan 08 dan terdiri dari 11-13 angka.')"
                                @input="formData.phone = formData.phone.replace(/[^0-9]/g, ''); $el.setCustomValidity('')"
-                               class="mt-1 w-full rounded-md border border-gray-200 px-3 py-2 text-xs" placeholder="08xxxxxxxxxx">
+                               class="mt-1 w-full rounded-md border border-gray-200 px-3 py-2 text-xs" placeholder="08xxxxxxxxxxx">
                     </label>
                     <label class="text-[10px] font-semibold text-gray-600">USERNAME LOGIN *
-                        <input type="text" name="username" x-model="formData.username" required
-                               oninvalid="this.setCustomValidity('Username login wajib diisi.')"
+                        <input type="text" name="username" x-model="formData.username" required minlength="4" maxlength="50"
+                               oninvalid="this.setCustomValidity(this.validity.valueMissing ? 'Username login wajib diisi.' : 'Username login minimal 4 karakter.')"
                                oninput="this.setCustomValidity('')"
                                class="mt-1 w-full rounded-md border border-gray-200 px-3 py-2 text-xs" placeholder="Contoh: karyawan01">
                     </label>
                     <label class="text-[10px] font-semibold text-gray-600">PASSWORD <span x-show="!isEdit">*</span>
-                        <input type="password" name="password" :required="!isEdit" minlength="6"
+                        <input type="password" name="password" :required="!isEdit" minlength="6" maxlength="100"
                                oninvalid="this.setCustomValidity(this.validity.valueMissing ? 'Password wajib diisi.' : 'Password minimal 6 karakter.')"
                                oninput="this.setCustomValidity('')"
                                class="mt-1 w-full rounded-md border border-gray-200 px-3 py-2 text-xs" :placeholder="isEdit ? 'Kosongkan jika tak ganti' : 'Minimal 6 karakter'">
@@ -214,17 +218,17 @@
                     
                     <div class="sm:col-span-2 grid grid-cols-3 gap-2">
                         <label class="text-[9px] font-semibold text-gray-600 uppercase">GAJI HARIAN (RP) *
-                            <input type="text" x-model="displayWage" @input="formatWage($event, 'base_daily_wage'); $el.setCustomValidity('')" required
+                            <input type="text" x-model="displayWage" maxlength="11" @input="formatWage($event, 'base_daily_wage'); $el.setCustomValidity('')" required
                                    oninvalid="this.setCustomValidity('Gaji harian wajib diisi.')"
                                    class="mt-1 w-full rounded-md border border-gray-200 bg-gray-50 px-3 py-2 text-xs font-bold" placeholder="0">
                             <input type="hidden" name="base_daily_wage" x-model="formData.base_daily_wage">
                         </label>
                         <label class="text-[9px] font-semibold text-gray-600 uppercase">LBR 1X / JAM
-                            <input type="text" x-model="displayOt1" @input="formatWage($event, 'overtime_rate_1x')" class="mt-1 w-full rounded-md border border-blue-200 bg-blue-50/50 px-3 py-2 text-xs" placeholder="0">
+                            <input type="text" x-model="displayOt1" maxlength="11" @input="formatWage($event, 'overtime_rate_1x')" class="mt-1 w-full rounded-md border border-blue-200 bg-blue-50/50 px-3 py-2 text-xs" placeholder="0">
                             <input type="hidden" name="overtime_rate_1x" x-model="formData.overtime_rate_1x">
                         </label>
                         <label class="text-[9px] font-semibold text-gray-600 uppercase">LBR 2X / JAM
-                            <input type="text" x-model="displayOt2" @input="formatWage($event, 'overtime_rate_2x')" class="mt-1 w-full rounded-md border border-orange-200 bg-orange-50/50 px-3 py-2 text-xs" placeholder="0">
+                            <input type="text" x-model="displayOt2" maxlength="11" @input="formatWage($event, 'overtime_rate_2x')" class="mt-1 w-full rounded-md border border-orange-200 bg-orange-50/50 px-3 py-2 text-xs" placeholder="0">
                             <input type="hidden" name="overtime_rate_2x" x-model="formData.overtime_rate_2x">
                         </label>
                     </div>

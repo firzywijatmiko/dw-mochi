@@ -82,6 +82,7 @@
                     </div>
                     <input type="text" 
                            name="search"
+                           maxlength="100"
                            x-model.debounce.150ms="searchQuery"
                            placeholder="Cari nama, no. HP, atau ID..." 
                            class="w-full rounded-md border border-gray-200 pl-8 pr-7 py-1.5 text-xs text-gray-700 placeholder-gray-400 focus:border-[#0f2137] focus:outline-none">
@@ -340,17 +341,17 @@
                 
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <label class="text-[11px] font-semibold text-gray-600">Nama Pelanggan *
-                        <input name="customer_name" x-model="form.customer_name" required
+                        <input name="customer_name" x-model="form.customer_name" required maxlength="100"
                                oninvalid="this.setCustomValidity('Nama pelanggan wajib diisi.')"
                                oninput="this.setCustomValidity('')"
                                class="mt-1 w-full rounded-md border border-gray-200 px-3 py-2 text-xs">
                     </label>
                     <label class="text-[11px] font-semibold text-gray-600">No. HP *
                         <input name="customer_phone" x-model="form.customer_phone" required 
-                               type="text" maxlength="13" pattern="^08[0-9]{8,11}$" 
-                               oninvalid="this.setCustomValidity(this.validity.valueMissing ? 'Nomor HP wajib diisi.' : 'Nomor HP harus diawali dengan 08 dan terdiri dari 10-13 angka.')"
+                               type="text" maxlength="13" pattern="^08[0-9]{9,11}$" 
+                               oninvalid="this.setCustomValidity(this.validity.valueMissing ? 'Nomor HP wajib diisi.' : 'Nomor HP harus diawali dengan 08 dan terdiri dari 11-13 angka.')"
                                @input="form.customer_phone = form.customer_phone.replace(/[^0-9]/g, ''); $el.setCustomValidity('')"
-                               class="mt-1 w-full rounded-md border border-gray-200 px-3 py-2 text-xs">
+                               class="mt-1 w-full rounded-md border border-gray-200 px-3 py-2 text-xs" placeholder="08xxxxxxxxxxx">
                     </label>
                     
                     <label class="text-[11px] font-semibold text-gray-600">Tanggal &amp; Jam Ambil *
@@ -386,10 +387,20 @@
                                     </select>
                                 </div>
                                 <div class="w-24">
-                                    <input :name="'variants[' + index + '][quantity]'" type="number" min="1" x-model="item.quantity" required
-                                           oninvalid="this.setCustomValidity(this.validity.valueMissing ? 'Jumlah wajib diisi.' : 'Jumlah minimal adalah 1.')"
-                                           oninput="this.setCustomValidity('')"
-                                           class="w-full rounded-md border border-gray-200 bg-white px-3 py-2 text-xs" placeholder="Qty">
+                                    {{-- Menggunakan type="text" + inputmode="numeric" agar tanda '-', '+', 'e', dan '0' tunggal langsung ditolak total saat diketik/paste --}}
+                                    <input :name="'variants[' + index + '][quantity]'" 
+                                           type="text" 
+                                           inputmode="numeric"
+                                           pattern="^[1-9][0-9]{0,4}$"
+                                           maxlength="5"
+                                           x-model="item.quantity" 
+                                           required
+                                           @keydown="blockInvalidQtyKey($event, item.quantity)"
+                                           @input="sanitizeQuantity($event, index); $el.setCustomValidity('')"
+                                           @paste.prevent="handleQtyPaste($event, index)"
+                                           oninvalid="this.setCustomValidity(this.validity.valueMissing ? 'Jumlah wajib diisi.' : 'Jumlah harus antara 1 sampai 10.000 pcs.')"
+                                           class="w-full rounded-md border border-gray-200 bg-white px-3 py-2 text-xs" 
+                                           placeholder="Qty">
                                 </div>
                                 <input type="hidden" :name="'variants[' + index + '][price]'" :value="item.price">
                                 <div>
@@ -407,7 +418,7 @@
                 </div>
                 
                 <label class="block text-[11px] font-semibold text-gray-600">Catatan
-                    <textarea name="notes" x-model="form.notes" rows="2" class="mt-1 w-full rounded-md border border-gray-200 px-3 py-2 text-xs"></textarea>
+                    <textarea name="notes" x-model="form.notes" rows="2" maxlength="500" class="mt-1 w-full rounded-md border border-gray-200 px-3 py-2 text-xs"></textarea>
                 </label>
                 
                 <div class="flex gap-2 border-t border-gray-100 pt-4">
@@ -430,7 +441,7 @@
             
             <form action="{{ route('owner.orders.parse_wa') }}" method="POST" class="mt-3" @submit.prevent="submitWaForm($event)">
                 @csrf
-                <textarea name="raw_template" x-model="waText" required rows="8"
+                <textarea name="raw_template" x-model="waText" required rows="8" maxlength="2000"
                           oninvalid="this.setCustomValidity('Teks WhatsApp tidak boleh kosong.')"
                           oninput="this.setCustomValidity('')"
                           class="w-full rounded-md border border-gray-200 p-3 text-xs" placeholder="Tempel teks WhatsApp di sini..."></textarea>
@@ -576,6 +587,54 @@ function orderManager() {
         matchesSearch(text) {
             if (!this.searchQuery || !this.searchQuery.trim()) return true;
             return text.includes(this.searchQuery.toLowerCase().trim());
+        },
+
+        blockInvalidQtyKey(event, currentVal) {
+            // Izinkan tombol navigasi, hapus, tab, dan shortcut Ctrl/Cmd (Ctrl+A, Ctrl+C, dll.)
+            const allowedControlKeys = ['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'Tab', 'Home', 'End'];
+            if (allowedControlKeys.includes(event.key) || event.ctrlKey || event.metaKey) {
+                return;
+            }
+
+            // Tolak semua karakter selain angka 0-9 (termasuk '-', '+', '.', ',', 'e', spasi, dll.)
+            if (!/^[0-9]$/.test(event.key)) {
+                event.preventDefault();
+                return;
+            }
+
+            // Tolak angka '0' jika diketik saat kolom kosong atau saat semua teks diseleksi
+            const valStr = String(currentVal ?? '');
+            const inputEl = event.target;
+            const isAllSelected = inputEl && inputEl.selectionStart === 0 && inputEl.selectionEnd === valStr.length;
+            if (event.key === '0' && (valStr === '' || isAllSelected || inputEl.selectionStart === 0)) {
+                event.preventDefault();
+            }
+        },
+
+        sanitizeQuantity(event, index) {
+            // Hapus semua karakter non-angka dan buang semua angka 0 di awal
+            let clean = String(event.target.value || '').replace(/[^0-9]/g, '').replace(/^0+/, '');
+            if (clean !== '' && parseInt(clean, 10) > 10000) {
+                clean = '10000';
+            }
+            event.target.value = clean;
+            this.form.variants[index].quantity = clean;
+        },
+
+        handleQtyPaste(event, index) {
+            const pasted = (event.clipboardData || window.clipboardData).getData('text');
+            // Hanya ambil digit jika teks yang di-paste murni angka positif tanpa tanda minus
+            if (/^-/.test(pasted.trim())) {
+                return;
+            }
+            let clean = pasted.replace(/[^0-9]/g, '').replace(/^0+/, '');
+            if (clean !== '' && parseInt(clean, 10) > 10000) {
+                clean = '10000';
+            }
+            if (clean !== '') {
+                event.target.value = clean;
+                this.form.variants[index].quantity = clean;
+            }
         },
 
         async submitWaForm(event) {

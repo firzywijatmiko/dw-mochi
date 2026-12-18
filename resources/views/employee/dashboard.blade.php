@@ -62,7 +62,7 @@
 
                 <!-- Logika Tombol Check-In / Check-Out -->
                 @if($attendanceToday)
-                    @if($attendanceToday->attendance_status !== 'hadir')
+                    @if($attendanceToday->attendance_status !== 'hadir' && !$attendanceToday->check_in_at)
                         <div class="bg-[#fff4e8] border border-[#f5e3d3] p-3 rounded-xl text-sm">
                             <p class="font-bold {{ $attendanceToday->attendance_status === 'alpa' ? 'text-red-500' : 'text-[#c28455]' }}">
                                 {{ $attendanceToday->attendance_status === 'alpa' ? 'Alpa / Tanpa Keterangan' : 'Izin sakit ' . ($attendanceToday->sick_leave_status === 'approved' ? 'disetujui' : 'menunggu persetujuan') }}

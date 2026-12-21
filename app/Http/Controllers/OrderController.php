@@ -46,7 +46,7 @@ class OrderController extends Controller
                     }
                 });
             })
-            ->orderBy('id', 'desc') // Pesanan baru selalu paling atas di halaman 1
+            ->orderBy('id', 'desc')
             ->paginate($perPage)
             ->withQueryString();
 
@@ -58,7 +58,7 @@ class OrderController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'customer_name'       => 'required|string|max:100',
+            'customer_name'       => ['required', 'string', 'max:100', 'regex:/^[a-zA-Z\s]+$/'],
             'customer_phone'      => ['required', 'string', 'regex:/^08[0-9]{9,11}$/'],
             'pickup_at'           => 'required|date',
             'notes'               => 'nullable|string|max:500',
@@ -69,6 +69,7 @@ class OrderController extends Controller
         ], [
             'customer_name.required'      => 'Nama pelanggan wajib diisi.',
             'customer_name.max'           => 'Nama pelanggan maksimal 100 karakter.',
+            'customer_name.regex'         => 'Nama pelanggan hanya boleh berisi huruf dan spasi (tidak boleh angka atau karakter khusus).',
             'customer_phone.required'     => 'Nomor HP wajib diisi.',
             'customer_phone.regex'        => 'Nomor HP harus diawali dengan 08 dan terdiri dari 11-13 angka.',
             'pickup_at.required'          => 'Tanggal dan waktu ambil wajib diisi.',
@@ -93,7 +94,7 @@ class OrderController extends Controller
     public function update(Request $request, Order $order)
     {
         $request->validate([
-            'customer_name'       => 'required|string|max:100',
+            'customer_name'       => ['required', 'string', 'max:100', 'regex:/^[a-zA-Z\s]+$/'],
             'customer_phone'      => ['required', 'string', 'regex:/^08[0-9]{9,11}$/'],
             'pickup_at'           => 'required|date',
             'notes'               => 'nullable|string|max:500',
@@ -104,6 +105,7 @@ class OrderController extends Controller
         ], [
             'customer_name.required'      => 'Nama pelanggan wajib diisi.',
             'customer_name.max'           => 'Nama pelanggan maksimal 100 karakter.',
+            'customer_name.regex'         => 'Nama pelanggan hanya boleh berisi huruf dan spasi (tidak boleh angka atau karakter khusus).',
             'customer_phone.required'     => 'Nomor HP wajib diisi.',
             'customer_phone.regex'        => 'Nomor HP harus diawali dengan 08 dan terdiri dari 11-13 angka.',
             'notes.max'                   => 'Catatan maksimal 500 karakter.',

@@ -24,7 +24,7 @@ class EmployeeController extends Controller
             : 10;
 
         $employees = Employee::with('user')
-            ->orderBy('id', 'desc') // Karyawan baru paling atas di halaman 1
+            ->orderBy('id', 'desc')
             ->paginate($perPage)
             ->withQueryString();
 
@@ -34,7 +34,7 @@ class EmployeeController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'name'             => 'required|string|max:100',
+            'name'             => ['required', 'string', 'max:100', 'regex:/^[a-zA-Z\s]+$/'],
             'username'         => 'required|string|min:4|max:50|unique:users,username',
             'phone'            => ['required', 'string', 'regex:/^08[0-9]{9,11}$/', 'unique:users,phone'],
             'password'         => 'required|string|min:6|max:100',
@@ -45,6 +45,7 @@ class EmployeeController extends Controller
         ], [
             'name.required'            => 'Nama karyawan wajib diisi.',
             'name.max'                 => 'Nama karyawan maksimal 100 karakter.',
+            'name.regex'               => 'Nama karyawan hanya boleh berisi huruf dan spasi (tidak boleh angka atau karakter khusus).',
             'username.required'        => 'Username login wajib diisi.',
             'username.min'             => 'Username login minimal 4 karakter.',
             'username.max'             => 'Username login maksimal 50 karakter.',
@@ -72,7 +73,7 @@ class EmployeeController extends Controller
     public function update(Request $request, Employee $employee)
     {
         $validated = $request->validate([
-            'name'             => 'required|string|max:100',
+            'name'             => ['required', 'string', 'max:100', 'regex:/^[a-zA-Z\s]+$/'],
             'username'         => 'required|string|min:4|max:50|unique:users,username,' . $employee->users_id,
             'password'         => 'nullable|string|min:6|max:100',
             'phone'            => ['required', 'string', 'regex:/^08[0-9]{9,11}$/', 'unique:users,phone,' . $employee->users_id],
@@ -83,6 +84,7 @@ class EmployeeController extends Controller
         ], [
             'name.required'            => 'Nama karyawan wajib diisi.',
             'name.max'                 => 'Nama karyawan maksimal 100 karakter.',
+            'name.regex'               => 'Nama karyawan hanya boleh berisi huruf dan spasi (tidak boleh angka atau karakter khusus).',
             'username.required'        => 'Username login wajib diisi.',
             'username.min'             => 'Username login minimal 4 karakter.',
             'username.max'             => 'Username login maksimal 50 karakter.',
@@ -118,7 +120,6 @@ class EmployeeController extends Controller
             return redirect()->route('owner.employees.index')
                 ->with('success', 'Data karyawan berhasil dihapus.');
         } catch (QueryException $e) {
-            // Kode SQLSTATE 23000 / MySQL 1451 menandakan data masih dipakai di tabel lain (payroll, payslip, absensi, dll.)
             if ($e->getCode() === '23000' || ($e->errorInfo[1] ?? null) === 1451) {
                 return redirect()->route('owner.employees.index')
                     ->withErrors([

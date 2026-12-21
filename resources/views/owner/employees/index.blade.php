@@ -11,7 +11,6 @@
         <div class="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-xs text-green-700">{{ session('success') }}</div>
     @endif
 
-    {{-- Alert di luar modal hanya muncul jika error BUKAN dari submit form modal --}}
     @if((session('error') || $errors->any()) && !old('_form_mode'))
         <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">{{ session('error') ?: $errors->first() }}</div>
     @endif
@@ -72,7 +71,6 @@
             </table>
         </div>
 
-        {{-- Footer Tabel: Pagination Terintegrasi --}}
         @if(method_exists($employees, 'total'))
             @php $currentPerPage = $perPage ?? request('per_page', 10); @endphp
             <div class="flex flex-col gap-3 border-t border-[#e7e0d8] bg-[#faf9f7] px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between text-xs text-gray-600">
@@ -167,11 +165,9 @@
                     <input type="hidden" name="_method" value="PUT">
                 </template>
 
-                {{-- Penanda tersembunyi untuk melacak mode form & ID karyawan saat validasi server gagal --}}
                 <input type="hidden" name="_form_mode" :value="isEdit ? 'edit' : 'create'">
                 <input type="hidden" name="_editing_id" :value="editingId">
 
-                {{-- Pesan Error Server (Duplikasi Username / No HP / Validasi) Tampil Di Dalam Modal --}}
                 @if((session('error') || $errors->any()) && old('_form_mode'))
                     <div x-show="serverError" class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
                         {{ session('error') ?: $errors->first() }}
@@ -182,8 +178,9 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <label class="text-[10px] font-semibold text-gray-600">NAMA KARYAWAN *
                         <input type="text" name="name" x-model="formData.name" required maxlength="100"
-                               oninvalid="this.setCustomValidity('Nama karyawan wajib diisi.')"
-                               oninput="this.setCustomValidity('')"
+                               pattern="^[a-zA-Z\s]+$"
+                               oninvalid="this.setCustomValidity(this.validity.valueMissing ? 'Nama karyawan wajib diisi.' : 'Nama karyawan hanya boleh berisi huruf dan spasi.')"
+                               @input="formData.name = formData.name.replace(/[^a-zA-Z\s]/g, ''); $el.setCustomValidity('')"
                                class="mt-1 w-full rounded-md border border-gray-200 px-3 py-2 text-xs" placeholder="Nama lengkap">
                     </label>
                     <label class="text-[10px] font-semibold text-gray-600">NO. HP *

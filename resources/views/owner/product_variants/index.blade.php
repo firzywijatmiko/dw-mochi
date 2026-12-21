@@ -11,7 +11,6 @@
         <div class="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-xs text-green-700">{{ session('success') }}</div>
     @endif
 
-    {{-- Alert di luar modal hanya muncul jika error BUKAN berasal dari modal Tambah/Ubah (misal gagal hapus karena dipakai pesanan) --}}
     @if((session('error') || $errors->any()) && !old('_form_mode'))
         <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-700">{{ session('error') ?: $errors->first() }}</div>
     @endif
@@ -70,7 +69,6 @@
             </table>
         </div>
 
-        {{-- Footer Tabel: Pagination Terintegrasi --}}
         @if(method_exists($variants, 'total'))
             @php $currentPerPage = $perPage ?? request('per_page', 10); @endphp
             <div class="flex flex-col gap-3 border-t border-[#e7e0d8] bg-[#faf9f7] px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between text-xs text-gray-600">
@@ -163,11 +161,9 @@
                 @csrf
                 <template x-if="isEdit">@method('PUT')</template>
 
-                {{-- Penanda mode form & ID produk saat validasi server gagal --}}
                 <input type="hidden" name="_form_mode" :value="isEdit ? 'edit' : 'create'">
                 <input type="hidden" name="_editing_id" :value="editingId">
 
-                {{-- Pesan Error Server (Duplikasi Nama / Harga Kurang) Tampil Di Dalam Modal --}}
                 @if((session('error') || $errors->any()) && old('_form_mode'))
                     <div x-show="serverError" class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
                         {{ session('error') ?: $errors->first() }}
@@ -176,8 +172,9 @@
 
                 <label class="block text-[10px] font-semibold text-gray-600">NAMA PRODUK *
                     <input type="text" name="name" x-model="formData.name" required maxlength="100"
-                           oninvalid="this.setCustomValidity('Nama produk wajib diisi.')"
-                           oninput="this.setCustomValidity('')"
+                           pattern="^[a-zA-Z\s]+$"
+                           oninvalid="this.setCustomValidity(this.validity.valueMissing ? 'Nama produk wajib diisi.' : 'Nama produk hanya boleh berisi huruf dan spasi.')"
+                           @input="formData.name = formData.name.replace(/[^a-zA-Z\s]/g, ''); $el.setCustomValidity('')"
                            class="mt-1 w-full px-3 py-2 border border-gray-200 rounded-md text-xs focus:ring-1 focus:ring-[#0f2137] outline-none" placeholder="Cth: Daifuku Coklat">
                 </label>
                 

@@ -99,8 +99,7 @@ class ExpenseController extends Controller
 
     public function store(Request $request)
     {
-        $cleanAmount = str_replace('.', '', $request->input('amount'));
-        $request->merge(['amount' => $cleanAmount]);
+        $request->merge(['amount' => $this->cleanAmount($request->input('amount'))]);
 
         $validated = $request->validate([
             'item_name'    => 'required|string|max:150',
@@ -132,8 +131,7 @@ class ExpenseController extends Controller
 
     public function update(Request $request, $id)
     {
-        $cleanAmount = str_replace('.', '', $request->input('amount'));
-        $request->merge(['amount' => $cleanAmount]);
+        $request->merge(['amount' => $this->cleanAmount($request->input('amount'))]);
 
         $validated = $request->validate([
             'item_name'    => 'required|string|max:150',
@@ -165,5 +163,13 @@ class ExpenseController extends Controller
     {
         DB::table('raw_material_expenses')->where('id', $id)->delete();
         return redirect()->route('owner.expenses.index')->with('success', 'Catatan pengeluaran berhasil dihapus.');
+    }
+
+    private function cleanAmount($rawAmount): string
+    {
+        $rawAmount    = (string) ($rawAmount ?? '');
+        $withoutCents = preg_replace('/[.,]\d{2}$/', '', $rawAmount);
+
+        return preg_replace('/\D/', '', $withoutCents);
     }
 }

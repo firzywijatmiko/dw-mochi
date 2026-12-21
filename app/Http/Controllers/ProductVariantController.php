@@ -21,7 +21,7 @@ class ProductVariantController extends Controller
             ? (int) $request->input('per_page')
             : 10;
 
-        $variants = ProductVariant::orderBy('id', 'desc') // Produk baru paling atas di halaman 1
+        $variants = ProductVariant::orderBy('id', 'desc')
             ->paginate($perPage)
             ->withQueryString();
 
@@ -31,12 +31,13 @@ class ProductVariantController extends Controller
     public function store(Request $request)
     {
         $validatedData = $request->validate([
-            'name'      => 'required|string|max:100|unique:product_variants,name',
+            'name'      => ['required', 'string', 'max:100', 'regex:/^[a-zA-Z\s]+$/', 'unique:product_variants,name'],
             'price'     => 'required|numeric|min:1000|max:100000000',
             'is_active' => 'required|boolean',
         ], [
             'name.required'      => 'Nama produk wajib diisi.',
             'name.max'           => 'Nama produk maksimal 100 karakter.',
+            'name.regex'         => 'Nama produk hanya boleh berisi huruf dan spasi (tidak boleh angka atau karakter khusus).',
             'name.unique'        => 'Nama produk sudah terdaftar.',
             'price.required'     => 'Harga per pcs wajib diisi.',
             'price.numeric'      => 'Harga harus berupa angka.',
@@ -54,12 +55,13 @@ class ProductVariantController extends Controller
     public function update(Request $request, ProductVariant $productVariant)
     {
         $validatedData = $request->validate([
-            'name'      => 'required|string|max:100|unique:product_variants,name,' . $productVariant->id,
+            'name'      => ['required', 'string', 'max:100', 'regex:/^[a-zA-Z\s]+$/', 'unique:product_variants,name,' . $productVariant->id],
             'price'     => 'required|numeric|min:1000|max:100000000',
             'is_active' => 'required|boolean',
         ], [
             'name.required'      => 'Nama produk wajib diisi.',
             'name.max'           => 'Nama produk maksimal 100 karakter.',
+            'name.regex'         => 'Nama produk hanya boleh berisi huruf dan spasi (tidak boleh angka atau karakter khusus).',
             'name.unique'        => 'Nama produk sudah terdaftar.',
             'price.required'     => 'Harga per pcs wajib diisi.',
             'price.numeric'      => 'Harga harus berupa angka.',
